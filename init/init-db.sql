@@ -16,9 +16,9 @@ CREATE TABLE IF NOT EXISTS indexed_blocks (
 CREATE INDEX IF NOT EXISTS idx_height ON indexed_blocks(height DESC);
 CREATE INDEX IF NOT EXISTS idx_indexed_at ON indexed_blocks(indexed_at DESC);
 
--- TLDs (Top-Level Domains)
-CREATE TABLE IF NOT EXISTS tlds (
-    tld VARCHAR(100) PRIMARY KEY,
+-- Sovereign Registry Authorities (SRA)
+CREATE TABLE IF NOT EXISTS registry_authorities (
+    registry_id VARCHAR(100) PRIMARY KEY,
     owner VARCHAR(255) NOT NULL,
     pricing_model VARCHAR(50) NOT NULL DEFAULT 'fixed',
     base_price NUMERIC(20,0) NOT NULL DEFAULT 100000000000,
@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS unyk_identities (
     public_key VARCHAR(255) NOT NULL UNIQUE,
     owner_address VARCHAR(255) NOT NULL,
     identity_type VARCHAR(50) NOT NULL,
-    subdomain_name VARCHAR(255),
-    tld VARCHAR(100),
-    full_domain VARCHAR(356) UNIQUE,
+    entity_name VARCHAR(255),
+    registry_id VARCHAR(100),
+    full_namespace VARCHAR(356) UNIQUE,
     vault_id UUID,
     compliance_profile JSONB,
     metadata JSONB,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS unyk_identities (
 );
 
 CREATE INDEX IF NOT EXISTS idx_unyk_identities_owner ON unyk_identities(owner_address);
-CREATE INDEX IF NOT EXISTS idx_unyk_identities_domain ON unyk_identities(full_domain);
+CREATE INDEX IF NOT EXISTS idx_unyk_identities_namespace ON unyk_identities(full_namespace);
 CREATE INDEX IF NOT EXISTS idx_unyk_identities_type ON unyk_identities(identity_type);
 
 -- Unyk Vaults (multi-asset accounts)
@@ -62,12 +62,12 @@ CREATE TABLE IF NOT EXISTS unyk_vaults (
 CREATE INDEX IF NOT EXISTS idx_unyk_vaults_owner ON unyk_vaults(owner_identity_id);
 CREATE INDEX IF NOT EXISTS idx_unyk_vaults_type ON unyk_vaults(vault_type);
 
--- Unyk Subdomains (TLD minting records)
-CREATE TABLE IF NOT EXISTS unyk_subdomains (
+-- Namespace Routing Entities (NRE minting records)
+CREATE TABLE IF NOT EXISTS namespace_entities (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    subdomain_name VARCHAR(255) NOT NULL,
-    tld VARCHAR(100) NOT NULL REFERENCES tlds(tld),
-    full_domain VARCHAR(356) NOT NULL UNIQUE,
+    entity_name VARCHAR(255) NOT NULL,
+    registry_id VARCHAR(100) NOT NULL REFERENCES registry_authorities(registry_id),
+    full_namespace VARCHAR(356) NOT NULL UNIQUE,
     identity_id UUID REFERENCES unyk_identities(id),
     vault_id UUID REFERENCES unyk_vaults(id),
     owner_identity_id UUID REFERENCES unyk_identities(id),
@@ -81,9 +81,9 @@ CREATE TABLE IF NOT EXISTS unyk_subdomains (
     minted_at TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS idx_unyk_subdomains_tld ON unyk_subdomains(tld);
-CREATE INDEX IF NOT EXISTS idx_unyk_subdomains_owner ON unyk_subdomains(owner_identity_id);
-CREATE INDEX IF NOT EXISTS idx_unyk_subdomains_domain ON unyk_subdomains(full_domain);
+CREATE INDEX IF NOT EXISTS idx_namespace_entities_registry ON namespace_entities(registry_id);
+CREATE INDEX IF NOT EXISTS idx_namespace_entities_owner ON namespace_entities(owner_identity_id);
+CREATE INDEX IF NOT EXISTS idx_namespace_entities_namespace ON namespace_entities(full_namespace);
 
 -- Sanctions Checks
 CREATE TABLE IF NOT EXISTS unyk_sanctions_checks (

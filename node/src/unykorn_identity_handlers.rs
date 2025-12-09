@@ -23,9 +23,9 @@ pub struct UnykIdentity {
     pub public_key: String,
     pub owner_address: String,
     pub identity_type: String,
-    pub subdomain_name: Option<String>,
-    pub tld: Option<String>,
-    pub full_domain: Option<String>,
+    pub entity_name: Option<String>,
+    pub registry_id: Option<String>,
+    pub full_namespace: Option<String>,
     pub vault_id: Option<Uuid>,
     pub compliance_profile: serde_json::Value,
     pub active: bool,
@@ -49,11 +49,11 @@ pub struct UnykVault {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct UnykSubdomain {
+pub struct NamespaceEntity {
     pub id: Uuid,
-    pub subdomain_name: String,
-    pub tld: String,
-    pub full_domain: String,
+    pub entity_name: String,
+    pub registry_id: String,
+    pub full_namespace: String,
     pub identity_id: Uuid,
     pub vault_id: Uuid,
     pub owner_identity_id: Uuid,
@@ -72,21 +72,21 @@ pub struct UnykSubdomain {
 // ================================================================
 
 #[derive(Debug, Deserialize)]
-pub struct MintSubdomainRequest {
-    pub subdomain: String,
-    pub tld: String,
+pub struct MintEntityRequest {
+    pub entity_name: String,
+    pub registry_id: String,
     pub owner_address: String,
     pub public_key: String,
     pub payment_tx_hash: String,
 }
 
 #[derive(Debug, Serialize)]
-pub struct MintSubdomainResponse {
+pub struct MintEntityResponse {
     pub success: bool,
-    pub full_domain: String,
+    pub full_namespace: String,
     pub identity_id: Uuid,
     pub vault_id: Uuid,
-    pub subdomain_id: Uuid,
+    pub entity_id: Uuid,
     pub transaction_hash: String,
     pub compliance_status: ComplianceStatus,
 }
@@ -94,7 +94,7 @@ pub struct MintSubdomainResponse {
 #[derive(Debug, Serialize)]
 pub struct ComplianceStatus {
     pub root_compliant: bool,
-    pub tld_compliant: bool,
+    pub registry_compliant: bool,
     pub jurisdiction_compliant: bool,
     pub kyc_verified: bool,
     pub sanctions_risk: i32,
