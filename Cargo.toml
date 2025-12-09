@@ -15,6 +15,7 @@ members = [
     "ai-orchestrator",
     "citizen-onboarding",
     "tld-engine",
+    "proof-of-work-dashboard",
     "system-modules/treasury",
     "system-modules/identity",
     "system-modules/vaults",
@@ -31,6 +32,7 @@ members = [
     "system-modules/credit-ledger",
     "system-modules/openai-integration",
     "system-modules/hierarchical-compliance",
+    "system-modules/autonomous-minter",
     "pallets/uss2_identity_object",
     "pallets/uss11_vault_account"
 ]
