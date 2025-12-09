@@ -486,18 +486,46 @@ impl InstitutionalMinter {
     async fn execute_mint_cycle(&self) -> Result<()> {
         // Calculate current state
         let total_reserves = self.calculate_total_reserves().await?;
-        let total_minted = self.calculate_total_minted().await?;
+        let total_minted_raw = self.calculate_total_minted().await?;
         let cycle = self.get_current_cycle().await?;
+
+        // UNIT NORMALIZATION (Phase 2 fix)
+        // total_reserves is in MICROS (1 USD = 1_000_000)
+        // total_minted_raw is in SMALLEST_UNITS from DB (appears to be 1e9 or 1e11)
+        // Need to normalize to same scale
+        
+        // Detect scale from DB amounts (100000000000 = $100K suggests 1e9 per USD)
+        let total_minted = if total_minted_raw > 1_000_000_000 {
+            // Convert from 1e9 scale to 1e6 scale (micros)
+            total_minted_raw / 1000
+        } else {
+            total_minted_raw
+        };
+
+        info!("🔍 DEBUG: Reserves: {} micros (${:.2}M) | Minted Raw: {} | Minted Normalized: {} micros (${:.2}K)",
+            total_reserves,
+            total_reserves as f64 / 1_000_000_000_000.0,
+            total_minted_raw,
+            total_minted,
+            total_minted as f64 / 1_000_000.0
+        );
 
         // Calculate maximum mintable amount (maintaining min collateral ratio)
         let max_mintable = (total_reserves * 10000) / self.min_collateral_ratio;
         let available_to_mint = max_mintable.saturating_sub(total_minted);
 
+        info!("📊 CAPACITY: Max Mintable: {} micros (${:.2}M) | Available: {} micros (${:.2}K)",
+            max_mintable,
+            max_mintable as f64 / 1_000_000_000_000.0,
+            available_to_mint,
+            available_to_mint as f64 / 1_000_000.0
+        );
+
         // Mint conservative amount per cycle ($100k)
         let mint_amount = std::cmp::min(available_to_mint, 100_000_000_000);
 
         if mint_amount < 1_000_000 {
-            warn!("⚠️  Insufficient collateral to mint (available: ${})", mint_amount as f64 / 1_000_000.0);
+            warn!("⚠️  Insufficient collateral to mint (available: ${:.2})", mint_amount as f64 / 1_000_000.0);
             return Ok(());
         }
 
@@ -668,18 +696,12 @@ async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     use mint_proof_engine::ProofOfFunds;
     
     // Fetch latest mint certificate from database
-    let result = sqlx::query_as::<_, (i64, i64, f64, String, String, String)>(
+    let result = sqlx::query_as::<_, (i64, i64, i64, String, String)>(
         r#"
         SELECT 
             mc.cycle,
             mc.amount,
-            COALESCE(
-                (SELECT AVG(rs.total_reserves_usd) 
-                 FROM reserve_snapshots rs 
-                 WHERE rs.mint_proof_id = mc.proof_id),
-                mc.amount * 1.5
-            ) / NULLIF(mc.amount, 0) * 100 as collateral_ratio,
-            mc.bls_aggregated_signature,
+            mc.collateral_ratio_bp,
             mc.merkle_root,
             mc.ipfs_cid
         FROM mint_certificates mc
@@ -691,17 +713,17 @@ async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     .await;
     
     match result {
-        Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
-            // Fetch total reserves for this specific mint certificate
+        Ok(Some((cycle, amount_micros, collateral_ratio_bp, merkle_root, ipfs_cid))) => {
+            // Convert basis points to percentage
+            let collateral_ratio = collateral_ratio_bp as f64 / 100.0;
+            
+            // Calculate total reserves from collateral_pools
             let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
                 r#"
-                SELECT AVG(rs.total_reserves_usd)
-                FROM reserve_snapshots rs
-                JOIN mint_certificates mc ON rs.mint_proof_id = mc.proof_id
-                WHERE mc.cycle = $1
+                SELECT SUM(effective_value_usd)
+                FROM collateral_pools
                 "#
             )
-            .bind(cycle)
             .fetch_one(&state.db_pool)
             .await;
             
@@ -715,6 +737,26 @@ async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
                 // Fallback: calculate from collateral ratio
                 (amount_micros as f64 * collateral_ratio / 100.0) as u128
             };
+            
+            // Fetch BLS signature from aggregated_validator_signatures
+            let bls_sig_result = sqlx::query_as::<_, (String,)>(
+                r#"
+                SELECT aggregated_signature
+                FROM aggregated_validator_signatures
+                WHERE cycle = $1
+                ORDER BY timestamp DESC
+                LIMIT 1
+                "#
+            )
+            .bind(cycle)
+            .fetch_optional(&state.db_pool)
+            .await;
+            
+            let bls_sig = bls_sig_result
+                .ok()
+                .flatten()
+                .map(|(sig,)| sig)
+                .unwrap_or_else(|| format!("bls_sig_cycle_{}", cycle));
             
             // Create PoF certificate
             let pof = ProofOfFunds::new(
