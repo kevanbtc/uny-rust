@@ -101,19 +101,24 @@ impl InstitutionalMinter {
 
     async fn calculate_total_reserves(&self) -> Result<u128> {
         // Query database for current reserve snapshots
-        let result: Option<(f64,)> = sqlx::query_as(
+        use sqlx::types::BigDecimal;
+        use std::str::FromStr;
+        
+        let result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
             r#"
-            SELECT COALESCE(SUM(total_reserves_usd), 0.0)
+            SELECT SUM(total_reserves_usd)
             FROM reserve_snapshots
             "#
         )
         .fetch_optional(&self.db_pool)
         .await?;
 
-        if let Some((total,)) = result {
-            if total > 0.0 {
-                // Convert from dollars to smallest unit (micro-dollars)
-                return Ok((total * 1_000_000.0) as u128);
+        if let Some((Some(total),)) = result {
+            // Convert BigDecimal to f64, then to micro-dollars
+            if let Ok(total_str) = total.to_string().parse::<f64>() {
+                if total_str > 0.0 {
+                    return Ok((total_str * 1_000_000.0) as u128);
+                }
             }
         }
         
@@ -122,16 +127,25 @@ impl InstitutionalMinter {
     }
 
     async fn calculate_total_minted(&self) -> Result<u128> {
-        let result: Option<(i64,)> = sqlx::query_as(
+        use sqlx::types::BigDecimal;
+        
+        let result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
             r#"
-            SELECT COALESCE(SUM(amount), 0)
+            SELECT SUM(amount)
             FROM mint_certificates
             "#
         )
         .fetch_optional(&self.db_pool)
         .await?;
 
-        Ok(result.map(|(total,)| total as u128).unwrap_or(0))
+        if let Some((Some(total),)) = result {
+            // Convert BigDecimal to u128
+            if let Ok(total_str) = total.to_string().parse::<f64>() {
+                return Ok(total_str as u128);
+            }
+        }
+        
+        Ok(0)
     }
 
     async fn generate_mint_certificate(&self, amount: u128, reserves: u128, cycle: u64) -> Result<MintProofCertificate> {
@@ -386,13 +400,28 @@ impl InstitutionalMinter {
         info!("📊 Oracles: {}", self.oracle_endpoints.len());
         
         let mut ticker = interval(Duration::from_secs(self.mint_interval_secs));
+        let mut cycle_counter = 0u64;
 
         loop {
             ticker.tick().await;
+            cycle_counter += 1;
             
-            if let Err(e) = self.execute_mint_cycle().await {
-                error!("❌ Mint cycle failed: {}", e);
-                // Continue running even if one cycle fails
+            info!("🔄 Starting mint cycle #{}", cycle_counter);
+            
+            match self.execute_mint_cycle().await {
+                Ok(_) => {
+                    info!("✅ Mint cycle #{} completed successfully", cycle_counter);
+                }
+                Err(e) => {
+                    error!("❌ Mint cycle #{} FAILED: {:?}", cycle_counter, e);
+                    error!("   Error chain:");
+                    let mut current_error: &dyn std::error::Error = &*e;
+                    while let Some(source) = current_error.source() {
+                        error!("   Caused by: {}", source);
+                        current_error = source;
+                    }
+                    // Continue running even if one cycle fails
+                }
             }
         }
     }
