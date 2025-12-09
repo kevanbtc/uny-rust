@@ -690,12 +690,13 @@ async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     
     match result {
         Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
-            // Fetch total reserves (sum of all reserve snapshots up to this cycle)
+            // Fetch total reserves for this specific mint certificate
             let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
                 r#"
-                SELECT SUM(total_reserves_usd)
-                FROM reserve_snapshots
-                WHERE mint_cycle <= $1
+                SELECT AVG(rs.total_reserves_usd)
+                FROM reserve_snapshots rs
+                JOIN mint_certificates mc ON rs.mint_proof_id = mc.proof_id
+                WHERE mc.cycle = $1
                 "#
             )
             .bind(cycle)
@@ -751,15 +752,13 @@ async fn pof_cycle(
             mc.cycle,
             mc.amount,
             COALESCE(
-                (rs.total_reserves_usd / NULLIF(SUM(mc2.amount) OVER (), 0)) * 100,
-                150.0
-            ) as collateral_ratio,
+                (SELECT AVG(rs.total_reserves_usd) FROM reserve_snapshots rs WHERE rs.mint_proof_id = mc.proof_id),
+                mc.amount * 1.5
+            ) / NULLIF(mc.amount, 0) * 100 as collateral_ratio,
             mc.bls_aggregated_signature,
             mc.merkle_root,
             mc.ipfs_cid
         FROM mint_certificates mc
-        LEFT JOIN reserve_snapshots rs ON rs.mint_cycle = mc.cycle
-        LEFT JOIN mint_certificates mc2 ON mc2.cycle <= mc.cycle
         WHERE mc.cycle = $1
         ORDER BY mc.cycle DESC
         LIMIT 1
@@ -773,9 +772,10 @@ async fn pof_cycle(
         Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
             let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
                 r#"
-                SELECT SUM(total_reserves_usd)
-                FROM reserve_snapshots
-                WHERE mint_cycle <= $1
+                SELECT AVG(rs.total_reserves_usd)
+                FROM reserve_snapshots rs
+                JOIN mint_certificates mc ON rs.mint_proof_id = mc.proof_id
+                WHERE mc.cycle = $1
                 "#
             )
             .bind(cycle)
@@ -826,15 +826,13 @@ async fn pof_latest_html(State(state): State<Arc<AppState>>) -> impl IntoRespons
             mc.cycle,
             mc.amount,
             COALESCE(
-                (rs.total_reserves_usd / NULLIF(SUM(mc2.amount) OVER (), 0)) * 100,
-                150.0
-            ) as collateral_ratio,
+                (SELECT AVG(rs.total_reserves_usd) FROM reserve_snapshots rs WHERE rs.mint_proof_id = mc.proof_id),
+                mc.amount * 1.5
+            ) / NULLIF(mc.amount, 0) * 100 as collateral_ratio,
             mc.bls_aggregated_signature,
             mc.merkle_root,
             mc.ipfs_cid
         FROM mint_certificates mc
-        LEFT JOIN reserve_snapshots rs ON rs.mint_cycle = mc.cycle
-        LEFT JOIN mint_certificates mc2 ON mc2.cycle <= mc.cycle
         ORDER BY mc.cycle DESC
         LIMIT 1
         "#
@@ -846,9 +844,10 @@ async fn pof_latest_html(State(state): State<Arc<AppState>>) -> impl IntoRespons
         Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
             let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
                 r#"
-                SELECT SUM(total_reserves_usd)
-                FROM reserve_snapshots
-                WHERE mint_cycle <= $1
+                SELECT AVG(rs.total_reserves_usd)
+                FROM reserve_snapshots rs
+                JOIN mint_certificates mc ON rs.mint_proof_id = mc.proof_id
+                WHERE mc.cycle = $1
                 "#
             )
             .bind(cycle)
