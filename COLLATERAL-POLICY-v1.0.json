@@ -1,0 +1,63 @@
+{
+  "policy_version": "1.0",
+  "policy_name": "UNYKORN D1N2 Collateral Policy",
+  "effective_date": "2025-12-09",
+  "asset_pool": "Optima-UNYKORN Joint Collateral Pool",
+  "backing_types": [
+    "cash",
+    "bank_instruments",
+    "gems_jewelry",
+    "business_equity",
+    "real_estate",
+    "on_chain_assets",
+    "carbon_credits"
+  ],
+  "reserve_requirements": {
+    "min_reserve_ratio": 1.05,
+    "target_reserve_ratio": 1.20,
+    "max_reserve_ratio": 2.00,
+    "lockdown_threshold": 1.10
+  },
+  "haircuts": {
+    "Pool_A_gems_jewelry": 0.60,
+    "Pool_B_financial_instruments": 0.55,
+    "Pool_C_business_equity": 0.45,
+    "Pool_D_onchain_btc": 0.85,
+    "Pool_D_onchain_eth": 0.80,
+    "Pool_D_onchain_stables": 0.95,
+    "Pool_E_carbon_credits": 0.40
+  },
+  "pricing_oracles": [
+    "Chainlink",
+    "manual_appraisal_via_VaultProofNFT",
+    "independent_third_party"
+  ],
+  "legal_entity": "Unykorn Global Finance LLC",
+  "jurisdiction": "US-GA",
+  "partner_entities": [
+    {
+      "name": "Optima Global Financial",
+      "jurisdiction": "US-TX",
+      "role": "collateral_provider",
+      "pools": ["Pool_A", "Pool_B", "Pool_C"]
+    }
+  ],
+  "ai_risk_agent": {
+    "enabled": true,
+    "minting_modes": ["Normal", "Conservative", "Lockdown"],
+    "monitoring_metrics": [
+      "reserve_ratio",
+      "stability_index",
+      "carbon_units",
+      "proof_density"
+    ]
+  },
+  "compliance": {
+    "reporting_frequency": "monthly",
+    "audit_rights": true,
+    "security_interests": "first_priority",
+    "insurance_required": false
+  },
+  "engine_version": "UNYKORN-CRYPTOECONOMIC-ENGINE-SPEC-v1.0",
+  "schema_hash": "SHA3-256 of this file to be computed on commit"
+}
