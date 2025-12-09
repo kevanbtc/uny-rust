@@ -263,7 +263,9 @@ dependencies = [
 name = "autonomous-minter"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "chrono",
+ "mint-proof-engine",
  "serde",
  "serde_json",
  "tokio",
@@ -2832,6 +2834,22 @@ checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
 dependencies = [
  "adler2",
  "simd-adler32",
+]
+
+[[package]]
+name = "mint-proof-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "hex",
+ "reqwest 0.11.27",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 1.0.69",
+ "tokio",
+ "uuid 1.19.0",
 ]
 
 [[package]]

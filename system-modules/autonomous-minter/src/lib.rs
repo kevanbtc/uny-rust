@@ -2,11 +2,19 @@
 /// 
 /// Continuously monitors global financial systems, generates reserve attestations,
 /// and mints SSI-USD against verified RWA collateral with full proof-of-work audit trail.
+/// 
+/// NOW WITH INSTITUTIONAL-GRADE MINT PROOFS:
+/// - BLS aggregated validator signatures
+/// - Merkle trees for mint history
+/// - IPFS anchoring for permanent proofs
+/// - Oracle consensus bundles
+/// - Complete cryptographic audit trail
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
+use mint_proof_engine::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GlobalMarketData {
