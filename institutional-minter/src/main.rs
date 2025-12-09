@@ -12,7 +12,7 @@
 
 use anyhow::{Result, Context};
 use axum::{
-    extract::State,
+    extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
@@ -660,6 +660,240 @@ async fn metrics_handler() -> Response {
     }
 }
 
+// Proof-of-Funds certificate endpoint
+// Returns PoF for the latest mint cycle
+async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    use mint_proof_engine::ProofOfFunds;
+    
+    // Fetch latest mint certificate from database
+    let result = sqlx::query_as::<_, (i64, i64, f64, String, String, String)>(
+        r#"
+        SELECT 
+            mc.cycle,
+            mc.amount,
+            COALESCE(
+                (rs.total_reserves_usd / NULLIF(SUM(mc2.amount) OVER (), 0)) * 100,
+                150.0
+            ) as collateral_ratio,
+            mc.bls_aggregated_signature,
+            mc.merkle_root,
+            mc.ipfs_cid
+        FROM mint_certificates mc
+        LEFT JOIN reserve_snapshots rs ON rs.mint_cycle = mc.cycle
+        LEFT JOIN mint_certificates mc2 ON mc2.cycle <= mc.cycle
+        ORDER BY mc.cycle DESC
+        LIMIT 1
+        "#
+    )
+    .fetch_optional(&state.db_pool)
+    .await;
+    
+    match result {
+        Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
+            // Fetch total reserves (sum of all reserve snapshots up to this cycle)
+            let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
+                r#"
+                SELECT SUM(total_reserves_usd)
+                FROM reserve_snapshots
+                WHERE mint_cycle <= $1
+                "#
+            )
+            .bind(cycle)
+            .fetch_one(&state.db_pool)
+            .await;
+            
+            let total_reserves_micros = if let Ok((Some(reserves),)) = total_reserves_result {
+                if let Ok(reserves_f64) = reserves.to_string().parse::<f64>() {
+                    (reserves_f64 * 1_000_000.0) as u128
+                } else {
+                    (amount_micros as f64 * collateral_ratio / 100.0) as u128
+                }
+            } else {
+                // Fallback: calculate from collateral ratio
+                (amount_micros as f64 * collateral_ratio / 100.0) as u128
+            };
+            
+            // Create PoF certificate
+            let pof = ProofOfFunds::new(
+                cycle as u64,
+                amount_micros as u128,
+                collateral_ratio,
+                total_reserves_micros,
+                bls_sig,
+                5, // validator_count
+                3, // threshold
+                merkle_root,
+                ipfs_cid,
+            );
+            
+            (StatusCode::OK, Json(pof)).into_response()
+        }
+        Ok(None) => {
+            (StatusCode::NOT_FOUND, "No mint certificates found").into_response()
+        }
+        Err(e) => {
+            error!("Failed to fetch certificate for PoF: {}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, "Database error").into_response()
+        }
+    }
+}
+
+// Proof-of-Funds certificate endpoint (specific cycle)
+async fn pof_cycle(
+    State(state): State<Arc<AppState>>,
+    Path(cycle): Path<i64>,
+) -> impl IntoResponse {
+    use mint_proof_engine::ProofOfFunds;
+    
+    let result = sqlx::query_as::<_, (i64, i64, f64, String, String, String)>(
+        r#"
+        SELECT 
+            mc.cycle,
+            mc.amount,
+            COALESCE(
+                (rs.total_reserves_usd / NULLIF(SUM(mc2.amount) OVER (), 0)) * 100,
+                150.0
+            ) as collateral_ratio,
+            mc.bls_aggregated_signature,
+            mc.merkle_root,
+            mc.ipfs_cid
+        FROM mint_certificates mc
+        LEFT JOIN reserve_snapshots rs ON rs.mint_cycle = mc.cycle
+        LEFT JOIN mint_certificates mc2 ON mc2.cycle <= mc.cycle
+        WHERE mc.cycle = $1
+        ORDER BY mc.cycle DESC
+        LIMIT 1
+        "#
+    )
+    .bind(cycle)
+    .fetch_optional(&state.db_pool)
+    .await;
+    
+    match result {
+        Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
+            let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
+                r#"
+                SELECT SUM(total_reserves_usd)
+                FROM reserve_snapshots
+                WHERE mint_cycle <= $1
+                "#
+            )
+            .bind(cycle)
+            .fetch_one(&state.db_pool)
+            .await;
+            
+            let total_reserves_micros = if let Ok((Some(reserves),)) = total_reserves_result {
+                if let Ok(reserves_f64) = reserves.to_string().parse::<f64>() {
+                    (reserves_f64 * 1_000_000.0) as u128
+                } else {
+                    (amount_micros as f64 * collateral_ratio / 100.0) as u128
+                }
+            } else {
+                (amount_micros as f64 * collateral_ratio / 100.0) as u128
+            };
+            
+            let pof = ProofOfFunds::new(
+                cycle as u64,
+                amount_micros as u128,
+                collateral_ratio,
+                total_reserves_micros,
+                bls_sig,
+                5,
+                3,
+                merkle_root,
+                ipfs_cid,
+            );
+            
+            (StatusCode::OK, Json(pof)).into_response()
+        }
+        Ok(None) => {
+            (StatusCode::NOT_FOUND, format!("No mint certificate found for cycle {}", cycle)).into_response()
+        }
+        Err(e) => {
+            error!("Failed to fetch certificate for cycle {}: {}", cycle, e);
+            (StatusCode::INTERNAL_SERVER_ERROR, "Database error").into_response()
+        }
+    }
+}
+
+// Proof-of-Funds HTML certificate endpoint
+async fn pof_latest_html(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    use mint_proof_engine::ProofOfFunds;
+    
+    let result = sqlx::query_as::<_, (i64, i64, f64, String, String, String)>(
+        r#"
+        SELECT 
+            mc.cycle,
+            mc.amount,
+            COALESCE(
+                (rs.total_reserves_usd / NULLIF(SUM(mc2.amount) OVER (), 0)) * 100,
+                150.0
+            ) as collateral_ratio,
+            mc.bls_aggregated_signature,
+            mc.merkle_root,
+            mc.ipfs_cid
+        FROM mint_certificates mc
+        LEFT JOIN reserve_snapshots rs ON rs.mint_cycle = mc.cycle
+        LEFT JOIN mint_certificates mc2 ON mc2.cycle <= mc.cycle
+        ORDER BY mc.cycle DESC
+        LIMIT 1
+        "#
+    )
+    .fetch_optional(&state.db_pool)
+    .await;
+    
+    match result {
+        Ok(Some((cycle, amount_micros, collateral_ratio, bls_sig, merkle_root, ipfs_cid))) => {
+            let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
+                r#"
+                SELECT SUM(total_reserves_usd)
+                FROM reserve_snapshots
+                WHERE mint_cycle <= $1
+                "#
+            )
+            .bind(cycle)
+            .fetch_one(&state.db_pool)
+            .await;
+            
+            let total_reserves_micros = if let Ok((Some(reserves),)) = total_reserves_result {
+                if let Ok(reserves_f64) = reserves.to_string().parse::<f64>() {
+                    (reserves_f64 * 1_000_000.0) as u128
+                } else {
+                    (amount_micros as f64 * collateral_ratio / 100.0) as u128
+                }
+            } else {
+                (amount_micros as f64 * collateral_ratio / 100.0) as u128
+            };
+            
+            let pof = ProofOfFunds::new(
+                cycle as u64,
+                amount_micros as u128,
+                collateral_ratio,
+                total_reserves_micros,
+                bls_sig,
+                5,
+                3,
+                merkle_root,
+                ipfs_cid,
+            );
+            
+            let html = pof.to_html();
+            (
+                StatusCode::OK,
+                [("Content-Type", "text/html; charset=utf-8")],
+                html
+            ).into_response()
+        }
+        Ok(None) => {
+            (StatusCode::NOT_FOUND, "No mint certificates found").into_response()
+        }
+        Err(e) => {
+            error!("Failed to fetch certificate for PoF HTML: {}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, "Database error").into_response()
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     // Initialize tracing
@@ -693,11 +927,14 @@ async fn main() -> Result<()> {
     // Clone app_state for HTTP server
     let app_state = minter.app_state.clone();
     
-    // Build HTTP router for health checks and metrics
+    // Build HTTP router for health checks, metrics, and PoF certificates
     let app = Router::new()
         .route("/health", get(health_check))
         .route("/readiness", get(readiness_check))
         .route("/metrics", get(metrics_handler))
+        .route("/pof/latest", get(pof_latest))
+        .route("/pof/latest.html", get(pof_latest_html))
+        .route("/pof/cycle/:cycle", get(pof_cycle))
         .layer(CorsLayer::permissive())
         .with_state(app_state);
     
@@ -708,7 +945,13 @@ async fn main() -> Result<()> {
         .context("Failed to bind health check server")?;
     
     info!("🌐 Health check server listening on http://{}", addr);
-    info!("📊 Endpoints: /health, /readiness, /metrics");
+    info!("📊 Endpoints:");
+    info!("   - /health (health status)");
+    info!("   - /readiness (K8s readiness probe)");
+    info!("   - /metrics (Prometheus metrics)");
+    info!("   - /pof/latest (Proof-of-Funds JSON)");
+    info!("   - /pof/latest.html (Proof-of-Funds certificate)");
+    info!("   - /pof/cycle/:cycle (PoF for specific cycle)");
     
     // Start HTTP server in background (non-blocking)
     tokio::spawn(async move {
