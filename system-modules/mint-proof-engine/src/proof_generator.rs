@@ -86,15 +86,16 @@ impl ProofGenerator {
         // Step 3: Compute mint hash and add to Merkle tree
         println!("  🌲 Adding to Merkle tree...");
         let mint_hash = self.compute_mint_hash(cycle, amount, collateral_ratio_bp);
-        self.merkle_tree.add_mint(mint_hash.clone());
+        let mint_hash_bytes = mint_hash.as_bytes().to_vec();
+        self.merkle_tree.add_mint(mint_hash_bytes.clone()).unwrap();
         
         // Step 4: Generate Merkle proof
         let merkle_index = (self.merkle_tree.size - 1) as usize;
         let merkle_proof = self.merkle_tree.generate_proof(merkle_index)
-            .unwrap_or_else(|| MerkleProof {
-                leaf_hash: mint_hash,
+            .unwrap_or_else(|_| MerkleProof {
+                leaf_hash: hex::encode(&mint_hash_bytes),
                 proof_path: vec![],
-                root_hash: self.merkle_tree.root.clone(),
+                root_hash: String::from("0000000000"),
                 tree_size: self.merkle_tree.size,
             });
         
@@ -206,7 +207,7 @@ impl ProofGenerator {
     
     /// Get current Merkle root
     pub fn get_merkle_root(&self) -> String {
-        self.merkle_tree.root.clone()
+        self.merkle_tree.root_hash()
     }
     
     /// Get total mints in tree

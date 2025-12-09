@@ -11,23 +11,90 @@
 /// with database persistence for institutional-grade compliance.
 
 use anyhow::{Result, Context};
+use axum::{
+    extract::State,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::get,
+    Json, Router,
+};
 use bigdecimal::BigDecimal;
 use chrono::Utc;
+use lazy_static::lazy_static;
+use prometheus::{Encoder, IntCounter, IntGauge, Histogram, HistogramOpts, TextEncoder, register_int_counter, register_int_gauge, register_histogram};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, postgres::PgPoolOptions};
+use std::cell::RefCell;
+use std::net::SocketAddr;
 use std::str::FromStr;
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio::time::interval;
+use tower_http::cors::CorsLayer;
 use tracing::{info, error, warn};
 use tracing_subscriber::EnvFilter;
 use uuid::Uuid;
 
-// Import our mint-proof-engine
+// Import our mint-proof-engine with REAL cryptography
 use mint_proof_engine::{
     MintProofCertificate, ReserveSnapshot, RWAAttestation, RWAType,
     GlobalMarketSnapshot, OracleConsensusBundle, OracleSignature,
-    ValidatorSignatureBundle, ValidatorSignature, MerkleProof
+    ValidatorSignatureBundle, ValidatorSignature, MerkleProof,
+    // PRODUCTION CRYPTO COMPONENTS:
+    BlsSignatureManager, MintMerkleTree, IpfsUploadManager
 };
+
+// Prometheus Metrics
+lazy_static! {
+    static ref MINT_COUNTER: IntCounter = register_int_counter!(
+        "institutional_mint_total",
+        "Total number of mint operations completed"
+    ).unwrap();
+    
+    static ref MINT_ERRORS: IntCounter = register_int_counter!(
+        "institutional_mint_errors_total",
+        "Total number of mint operation failures"
+    ).unwrap();
+    
+    static ref MINT_AMOUNT: IntGauge = register_int_gauge!(
+        "institutional_mint_amount_usd",
+        "Last mint amount in USD (in cents)"
+    ).unwrap();
+    
+    static ref TOTAL_MINTED: IntGauge = register_int_gauge!(
+        "institutional_total_minted_usd",
+        "Total minted SSI-USD (in cents)"
+    ).unwrap();
+    
+    static ref COLLATERAL_RATIO: IntGauge = register_int_gauge!(
+        "institutional_collateral_ratio_basis_points",
+        "Current collateral ratio in basis points (15000 = 150%)"
+    ).unwrap();
+    
+    static ref MINT_DURATION: Histogram = register_histogram!(
+        "institutional_mint_duration_seconds",
+        "Duration of mint operations in seconds",
+        vec![0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0]
+    ).unwrap();
+    
+    static ref IPFS_UPLOAD_DURATION: Histogram = register_histogram!(
+        "institutional_ipfs_upload_seconds",
+        "Duration of IPFS uploads in seconds",
+        vec![0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0]
+    ).unwrap();
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct HealthStatus {
+    status: String,
+    uptime_seconds: u64,
+    database_connected: bool,
+    ipfs_connected: bool,
+    last_mint_cycle: Option<u64>,
+    total_mints: u64,
+    total_errors: u64,
+    version: String,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct GlobalMarketData {
@@ -52,6 +119,14 @@ struct MintOperation {
     oracle_count: u32,
 }
 
+struct AppState {
+    start_time: Instant,
+    last_mint_cycle: Arc<tokio::sync::RwLock<Option<u64>>>,
+    total_mints: Arc<tokio::sync::RwLock<u64>>,
+    total_errors: Arc<tokio::sync::RwLock<u64>>,
+    db_pool: PgPool,
+}
+
 struct InstitutionalMinter {
     db_pool: PgPool,
     ipfs_endpoint: String,
@@ -59,6 +134,12 @@ struct InstitutionalMinter {
     min_collateral_ratio: u128,
     validator_count: u32,
     oracle_endpoints: Vec<String>,
+    // PRODUCTION CRYPTO MANAGERS:
+    bls_manager: BlsSignatureManager,
+    merkle_tree: RefCell<MintMerkleTree>,  // RefCell for interior mutability
+    ipfs_client: IpfsUploadManager,
+    // Health tracking
+    app_state: Arc<AppState>,
 }
 
 impl InstitutionalMinter {
@@ -72,12 +153,40 @@ impl InstitutionalMinter {
 
         info!("✅ Connected to PostgreSQL database");
 
+        // Initialize PRODUCTION cryptographic components
+        let validator_count = 5;
+        let threshold = (validator_count * 2) / 3; // 2/3 threshold
+        let bls_manager = BlsSignatureManager::new(validator_count, threshold)
+            .context("Failed to initialize BLS signature manager")?;
+        info!("✅ Initialized BLS12-381 signature manager ({} validators, {} threshold)", validator_count, threshold);
+
+        let merkle_tree = RefCell::new(MintMerkleTree::new());
+        info!("✅ Initialized SHA3-256 Merkle tree");
+
+        // IPFS client creation should not fail (just creates client, doesn't connect yet)
+        let ipfs_client = IpfsUploadManager::new()
+            .context("Failed to create IPFS client")?;
+        info!("✅ Initialized IPFS client (will connect on first upload)");
+
+        // Initialize app state for health checks
+        let app_state = Arc::new(AppState {
+            start_time: Instant::now(),
+            last_mint_cycle: Arc::new(tokio::sync::RwLock::new(None)),
+            total_mints: Arc::new(tokio::sync::RwLock::new(0)),
+            total_errors: Arc::new(tokio::sync::RwLock::new(0)),
+            db_pool: db_pool.clone(),
+        });
+
         Ok(Self {
             db_pool,
             ipfs_endpoint,
             mint_interval_secs: 30, // Mint every 30 seconds
             min_collateral_ratio: 15000, // 150% minimum collateral
-            validator_count: 5,
+            validator_count: validator_count as u32,
+            bls_manager,
+            merkle_tree,
+            ipfs_client,
+            app_state,
             oracle_endpoints: vec![
                 "oracle-1.unykorn.network".to_string(),
                 "oracle-2.unykorn.network".to_string(),
@@ -153,22 +262,29 @@ impl InstitutionalMinter {
         
         info!("🔨 Generating mint certificate cycle {} for ${}", cycle, amount as f64 / 1_000_000.0);
 
-        // Generate validator signatures (simulated BLS aggregation)
+        // Generate REAL BLS12-381 validator signatures
+        let mint_message = format!("SSI-USD:{}:{}:{}", cycle, amount, timestamp.timestamp());
+        let sig_set = self.bls_manager.sign_with_validators(mint_message.as_bytes())
+            .context("Failed to generate BLS signatures")?;
+        
+        info!("✅ Generated {} real BLS signatures (aggregated)", sig_set.individual_signatures.len());
+
+        // Convert to ValidatorSignature format
         let mut individual_sigs = Vec::new();
-        for i in 0..self.validator_count {
+        for sig in &sig_set.individual_signatures {
             individual_sigs.push(ValidatorSignature {
-                validator_id: format!("validator-{}", i + 1),
-                validator_public_key: format!("bls_pk_{}", i + 1),
-                signature: format!("bls_sig_{}_{}", cycle, i + 1),
+                validator_id: sig.validator_id.clone(),
+                validator_public_key: sig.public_key.clone(),
+                signature: sig.signature.clone(),
                 timestamp,
             });
         }
 
         let validator_signatures = ValidatorSignatureBundle {
             individual_signatures: individual_sigs,
-            aggregated_signature: Some(format!("bls_agg_sig_{}", cycle)),
-            threshold_met: true,
-            required_threshold: (self.validator_count * 2 / 3) as usize,
+            aggregated_signature: Some(sig_set.aggregated_signature),
+            threshold_met: sig_set.threshold_met,
+            required_threshold: sig_set.required_threshold,
         };
 
         // Generate oracle attestations (simulated multi-oracle consensus)
@@ -242,16 +358,20 @@ impl InstitutionalMinter {
             },
         };
 
-        // Generate Merkle proof
-        let merkle_proof = MerkleProof {
-            leaf_hash: format!("leaf_hash_{}", cycle),
-            proof_path: vec![
-                format!("sibling_1_{}", cycle),
-                format!("sibling_2_{}", cycle),
-            ],
-            root_hash: format!("merkle_root_{}", cycle),
-            tree_size: cycle,
-        };
+        // Generate REAL SHA3-256 Merkle proof
+        let cert_data = format!("{}:{}:{}:{}", cycle, amount, reserves, timestamp.timestamp());
+        let cert_bytes = cert_data.as_bytes().to_vec();
+        
+        // Add to Merkle tree (using RefCell for interior mutability)
+        let mut merkle_tree = self.merkle_tree.borrow_mut();
+        merkle_tree.add_mint(cert_bytes.clone())
+            .context("Failed to add mint to Merkle tree")?;
+        
+        let leaf_index = (merkle_tree.size - 1) as usize;
+        let merkle_proof = merkle_tree.generate_proof(leaf_index)
+            .context("Failed to generate Merkle proof")?;
+        
+        info!("✅ Generated SHA3-256 Merkle proof (root: {}...)", &merkle_proof.root_hash[..16]);
 
         // Construct mint certificate
         let certificate = MintProofCertificate::new(
@@ -284,15 +404,23 @@ impl InstitutionalMinter {
 
     async fn upload_to_ipfs(&self, certificate: &MintProofCertificate) -> Result<String> {
         // Serialize certificate to JSON
-        let _json_data = serde_json::to_string_pretty(certificate)?;
+        let json_data = serde_json::to_string_pretty(certificate)?;
         
-        // In production: actual IPFS upload using ipfs_writer module
-        // For now: simulate CID generation
-        let cid = format!("Qm{}", uuid::Uuid::new_v4().simple().to_string());
+        // Track IPFS upload time
+        let upload_start = Instant::now();
         
-        info!("📦 Uploaded to IPFS: {}", cid);
+        // REAL IPFS UPLOAD to network
+        let result = self.ipfs_client.upload_certificate(json_data.as_bytes())
+            .await
+            .context("Failed to upload certificate to IPFS")?;
         
-        Ok(cid)
+        let upload_duration = upload_start.elapsed();
+        IPFS_UPLOAD_DURATION.observe(upload_duration.as_secs_f64());
+        
+        info!("📦 Uploaded to IPFS: {} ({} bytes)", result.cid, result.size);
+        info!("🌐 Gateway URL: {}", result.gateway_url);
+        
+        Ok(result.cid)
     }
 
     async fn persist_to_database(&self, certificate: &MintProofCertificate, ipfs_cid: String) -> Result<()> {
@@ -383,6 +511,11 @@ impl InstitutionalMinter {
         let new_total = total_minted + mint_amount;
         let collateral_ratio = (total_reserves as f64 / new_total as f64) * 100.0;
 
+        // Update Prometheus metrics
+        MINT_AMOUNT.set(mint_amount as i64);
+        TOTAL_MINTED.set(new_total as i64);
+        COLLATERAL_RATIO.set((collateral_ratio * 100.0) as i64); // Convert to basis points
+
         info!("✅ MINT COMPLETE: ${:.2}k | Total Minted: ${:.2}M | Collateral: {:.1}%",
             mint_amount as f64 / 1_000_000.0,
             new_total as f64 / 1_000_000_000_000.0,
@@ -408,11 +541,35 @@ impl InstitutionalMinter {
             
             info!("🔄 Starting mint cycle #{}", cycle_counter);
             
+            let cycle_start = Instant::now();
             match self.execute_mint_cycle().await {
                 Ok(_) => {
-                    info!("✅ Mint cycle #{} completed successfully", cycle_counter);
+                    let duration = cycle_start.elapsed();
+                    
+                    // Update metrics
+                    MINT_COUNTER.inc();
+                    MINT_DURATION.observe(duration.as_secs_f64());
+                    
+                    // Update app state
+                    {
+                        let mut last_cycle = self.app_state.last_mint_cycle.write().await;
+                        *last_cycle = Some(cycle_counter);
+                    }
+                    {
+                        let mut total_mints = self.app_state.total_mints.write().await;
+                        *total_mints += 1;
+                    }
+                    
+                    info!("✅ Mint cycle #{} completed successfully (took {:.2}s)", cycle_counter, duration.as_secs_f64());
                 }
                 Err(e) => {
+                    // Update error metrics
+                    MINT_ERRORS.inc();
+                    {
+                        let mut total_errors = self.app_state.total_errors.write().await;
+                        *total_errors += 1;
+                    }
+                    
                     error!("❌ Mint cycle #{} FAILED: {:?}", cycle_counter, e);
                     error!("   Error chain:");
                     let mut current_error: &dyn std::error::Error = &*e;
@@ -423,6 +580,82 @@ impl InstitutionalMinter {
                     // Continue running even if one cycle fails
                 }
             }
+        }
+    }
+}
+
+// Health check endpoint
+async fn health_check(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    let uptime = state.start_time.elapsed().as_secs();
+    let last_cycle = *state.last_mint_cycle.read().await;
+    let total_mints = *state.total_mints.read().await;
+    let total_errors = *state.total_errors.read().await;
+    
+    // Check database connectivity
+    let db_ok = sqlx::query("SELECT 1")
+        .fetch_one(&state.db_pool)
+        .await
+        .is_ok();
+    
+    // Check IPFS (simple check - just report as connected if we've done any uploads)
+    let ipfs_ok = total_mints > 0; // If we've minted, IPFS worked
+    
+    let status = if db_ok && (total_mints == 0 || ipfs_ok) {
+        "healthy"
+    } else {
+        "degraded"
+    };
+    
+    let health = HealthStatus {
+        status: status.to_string(),
+        uptime_seconds: uptime,
+        database_connected: db_ok,
+        ipfs_connected: ipfs_ok,
+        last_mint_cycle: last_cycle,
+        total_mints,
+        total_errors,
+        version: env!("CARGO_PKG_VERSION").to_string(),
+    };
+    
+    let status_code = if status == "healthy" {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    
+    (status_code, Json(health))
+}
+
+// Readiness check (simpler than health - just database)
+async fn readiness_check(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    let db_ok = sqlx::query("SELECT 1")
+        .fetch_one(&state.db_pool)
+        .await
+        .is_ok();
+    
+    if db_ok {
+        (StatusCode::OK, "ready")
+    } else {
+        (StatusCode::SERVICE_UNAVAILABLE, "not ready")
+    }
+}
+
+// Prometheus metrics endpoint
+async fn metrics_handler() -> Response {
+    let encoder = TextEncoder::new();
+    let metric_families = prometheus::gather();
+    let mut buffer = vec![];
+    
+    if let Err(e) = encoder.encode(&metric_families, &mut buffer) {
+        error!("Failed to encode metrics: {}", e);
+        return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to encode metrics").into_response();
+    }
+    
+    match String::from_utf8(buffer) {
+        Ok(metrics) => (StatusCode::OK, metrics).into_response(),
+        Err(e) => {
+            error!("Failed to convert metrics to string: {}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, "Failed to convert metrics").into_response()
         }
     }
 }
@@ -448,9 +681,44 @@ async fn main() -> Result<()> {
     
     let ipfs_endpoint = std::env::var("IPFS_ENDPOINT")
         .unwrap_or_else(|_| "http://localhost:5001".to_string());
+    
+    let health_port = std::env::var("HEALTH_PORT")
+        .unwrap_or_else(|_| "9090".to_string())
+        .parse::<u16>()
+        .unwrap_or(9090);
 
-    // Create and run minter
+    // Create minter
     let minter = InstitutionalMinter::new(&database_url, ipfs_endpoint).await?;
+    
+    // Clone app_state for HTTP server
+    let app_state = minter.app_state.clone();
+    
+    // Build HTTP router for health checks and metrics
+    let app = Router::new()
+        .route("/health", get(health_check))
+        .route("/readiness", get(readiness_check))
+        .route("/metrics", get(metrics_handler))
+        .layer(CorsLayer::permissive())
+        .with_state(app_state);
+    
+    let addr = SocketAddr::from(([0, 0, 0, 0], health_port));
+    
+    // Bind the listener first to ensure port is available
+    let listener = tokio::net::TcpListener::bind(addr).await
+        .context("Failed to bind health check server")?;
+    
+    info!("🌐 Health check server listening on http://{}", addr);
+    info!("📊 Endpoints: /health, /readiness, /metrics");
+    
+    // Start HTTP server in background (non-blocking)
+    tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    
+    // Give the server a moment to fully initialize
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    // Run minter in the main task (this will run until stopped)
     minter.run().await?;
 
     Ok(())

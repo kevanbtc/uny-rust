@@ -35,5 +35,14 @@ uuid = { version = "1.6", features = ["v4", "serde"] }
 # Random for simulated data
 rand = "0.8"
 
+# HTTP server for health checks and metrics
+axum = "0.7"
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors"] }
+
+# Metrics
+prometheus = "0.13"
+lazy_static = "1.4"
+
 # Our internal modules
 mint-proof-engine = { path = "../system-modules/mint-proof-engine" }
