@@ -1,0 +1,44 @@
+# Build artifacts
+target/
+**/*.rs.bk
+*.pdb
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Documentation
+*.md
+docs/
+AUDIT*.md
+COMPLETE-SYSTEM-INVENTORY.md
+SECTOR-ABSTRACTION-SUMMARY.md
+API-REFERENCE.md
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.*
+
+# Test artifacts
+*.profraw
+*.profdata
+
+# OS
+.DS_Store
+Thumbs.db

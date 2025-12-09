@@ -1,0 +1,14 @@
+{
+  "name": "@unykorn/contracts",
+  "version": "1.0.0",
+  "description": "Unykorn L1 Smart Contracts",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "deploy:local": "forge script script/Deploy.s.sol --rpc-url http://localhost:8545 --broadcast",
+    "deploy:sepolia": "forge script script/Deploy.s.sol --rpc-url $SEPOLIA_RPC_URL --broadcast --verify",
+    "install": "forge install OpenZeppelin/openzeppelin-contracts@v5.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

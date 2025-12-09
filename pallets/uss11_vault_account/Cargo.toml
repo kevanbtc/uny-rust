@@ -1,0 +1,16 @@
+[package]
+name = "uss11_vault_account"
+version = "0.1.0"
+edition = "2021"
+authors = ["Unykorn Labs"]
+license = "Apache-2.0"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { version = "1.6", features = ["v4", "v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = { workspace = true }

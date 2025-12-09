@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unykorn Financial Neural Network - Live Visualization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            color: #a0aec0;
+        }
+        
+        .topology-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(79, 172, 254, 0.5);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-label {
+            color: #a0aec0;
+            margin-top: 10px;
+        }
+        
+        .hierarchy-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            border-bottom: 2px solid rgba(79, 172, 254, 0.3);
+            padding-bottom: 10px;
+        }
+        
+        .hierarchy-tree {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .layer {
+            position: relative;
+            padding-left: 40px;
+        }
+        
+        .layer::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #4facfe, #00f2fe);
+        }
+        
+        .layer-label {
+            font-size: 0.9em;
+            color: #4facfe;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .nodes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .node {
+            background: rgba(79, 172, 254, 0.1);
+            border: 1px solid rgba(79, 172, 254, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .node:hover {
+            background: rgba(79, 172, 254, 0.2);
+            border-color: rgba(79, 172, 254, 0.6);
+            transform: scale(1.02);
+        }
+        
+        .node-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+        }
+        
+        .node-meta {
+            font-size: 0.85em;
+            color: #a0aec0;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .badge-root {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+        }
+        
+        .badge-tld {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fcd34d;
+        }
+        
+        .badge-jurisdiction {
+            background: rgba(34, 197, 94, 0.2);
+            color: #86efac;
+        }
+        
+        .signals-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+        }
+        
+        .signal {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid #ef4444;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        
+        .signal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .signal-type {
+            font-weight: bold;
+            color: #fca5a5;
+        }
+        
+        .signal-severity {
+            font-size: 0.9em;
+            color: #fff;
+        }
+        
+        .test-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+        
+        .test-button {
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+        
+        .test-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .test-result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #4facfe;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 Unykorn Financial Neural Network</h1>
+            <p class="subtitle">Live Hierarchical Compliance Visualization</p>
+        </header>
+        
+        <div class="topology-stats" id="topology-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="root-count">1</div>
+                <div class="stat-label">Root Registry</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="tld-count">-</div>
+                <div class="stat-label">TLD Authorities</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="jurisdiction-count">-</div>
+                <div class="stat-label">Jurisdiction Shells</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="rule-count">-</div>
+                <div class="stat-label">Total Rules</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="signal-count">-</div>
+                <div class="stat-label">Compliance Signals</div>
+            </div>
+        </div>
+        
+        <div class="hierarchy-section">
+            <h2 class="section-title">Network Hierarchy</h2>
+            <div class="hierarchy-tree" id="hierarchy-tree">
+                <div class="loading"></div>
+            </div>
+        </div>
+        
+        <div class="signals-section">
+            <h2 class="section-title">Recent Compliance Signals</h2>
+            <div id="signals-list">
+                <div class="loading"></div>
+            </div>
+        </div>
+        
+        <div class="test-panel">
+            <h2 class="section-title">Live Compliance Testing</h2>
+            <p style="margin-bottom: 20px; color: #a0aec0;">
+                Test the hierarchical compliance engine with real transactions
+            </p>
+            <button class="test-button" onclick="testCompliance('pass')">
+                ✅ Test Passing Transaction
+            </button>
+            <button class="test-button" onclick="testCompliance('sanctioned')">
+                ⛔ Test Sanctioned Entity
+            </button>
+            <button class="test-button" onclick="testCompliance('small')">
+                📉 Test Below Min Value
+            </button>
+            <button class="test-button" onclick="propagateSignal()">
+                📡 Propagate Risk Signal
+            </button>
+            <div id="test-result"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:8899/api';
+        
+        async function loadTopology() {
+            try {
+                const response = await fetch(`${API_BASE}/topology`);
+                const data = await response.json();
+                
+                document.getElementById('tld-count').textContent = data.tld_count;
+                document.getElementById('jurisdiction-count').textContent = data.jurisdiction_count;
+                document.getElementById('rule-count').textContent = data.total_rules;
+                document.getElementById('signal-count').textContent = data.signal_count;
+            } catch (error) {
+                console.error('Error loading topology:', error);
+            }
+        }
+        
+        async function loadHierarchy() {
+            try {
+                const response = await fetch(`${API_BASE}/visualization/hierarchy`);
+                const data = await response.json();
+                
+                const tree = document.getElementById('hierarchy-tree');
+                tree.innerHTML = '';
+                
+                // Layer 1: Root
+                const rootLayer = document.createElement('div');
+                rootLayer.className = 'layer';
+                rootLayer.innerHTML = `
+                    <div class="layer-label">LAYER 1: ROOT COMPLIANCE REGISTRY</div>
+                    <div class="nodes">
+                        <div class="node">
+                            <span class="badge badge-root">ROOT</span>
+                            <div class="node-name">${data.root.name}</div>
+                            <div class="node-meta">
+                                <span>${data.root.rules} global rules</span>
+                                <span>${data.root.sanctioned} sanctioned</span>
+                            </div>
+                            <div style="font-size: 0.75em; color: #666; margin-top: 8px;">
+                                ${data.root.contract.substring(0, 20)}...
+                            </div>
+                        </div>
+                    </div>
+                `;
+                tree.appendChild(rootLayer);
+                
+                // Layer 2: TLD Authorities
+                if (data.tlds.length > 0) {
+                    const tldLayer = document.createElement('div');
+                    tldLayer.className = 'layer';
+                    tldLayer.innerHTML = `
+                        <div class="layer-label">LAYER 2: TLD AUTHORITIES (Asset-Specific Regulators)</div>
+                        <div class="nodes">
+                            ${data.tlds.map(tld => `
+                                <div class="node">
+                                    <span class="badge badge-tld">TLD</span>
+                                    <div class="node-name">${tld.name}</div>
+                                    <div style="color: #a0aec0; font-size: 0.9em; margin: 5px 0;">
+                                        ${tld.asset_class}
+                                    </div>
+                                    <div class="node-meta">
+                                        <span>${tld.rules} TLD rules</span>
+                                        <span>${tld.jurisdictions} jurisdictions</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    tree.appendChild(tldLayer);
+                }
+                
+                // Layer 3: Jurisdiction Shells
+                if (data.jurisdictions.length > 0) {
+                    const jurisdictionLayer = document.createElement('div');
+                    jurisdictionLayer.className = 'layer';
+                    jurisdictionLayer.innerHTML = `
+                        <div class="layer-label">LAYER 3: JURISDICTION SHELLS (Client-Specific Authorities)</div>
+                        <div class="nodes">
+                            ${data.jurisdictions.map(jurisdiction => `
+                                <div class="node">
+                                    <span class="badge badge-jurisdiction">JURISDICTION</span>
+                                    <div class="node-name">${jurisdiction.name}</div>
+                                    <div style="color: #a0aec0; font-size: 0.9em; margin: 5px 0;">
+                                        ${jurisdiction.client_type}
+                                    </div>
+                                    <div class="node-meta">
+                                        <span>${jurisdiction.rules} local rules</span>
+                                        <span>Parent: .${jurisdiction.tld}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    tree.appendChild(jurisdictionLayer);
+                }
+            } catch (error) {
+                console.error('Error loading hierarchy:', error);
+                document.getElementById('hierarchy-tree').innerHTML = 
+                    '<p style="color: #ef4444;">Error loading hierarchy. Make sure the compliance engine is running.</p>';
+            }
+        }
+        
+        async function loadSignals() {
+            try {
+                const response = await fetch(`${API_BASE}/signals/recent`);
+                const signals = await response.json();
+                
+                const signalsList = document.getElementById('signals-list');
+                if (signals.length === 0) {
+                    signalsList.innerHTML = '<p style="color: #a0aec0;">No compliance signals yet</p>';
+                    return;
+                }
+                
+                signalsList.innerHTML = signals.map(signal => `
+                    <div class="signal">
+                        <div class="signal-header">
+                            <span class="signal-type">${signal.signal_type}</span>
+                            <span class="signal-severity">Severity: ${signal.severity}/10</span>
+                        </div>
+                        <div style="color: #a0aec0; font-size: 0.9em;">
+                            Origin: ${signal.origin_address}<br>
+                            Target: ${signal.target_entity}<br>
+                            Time: ${new Date(signal.timestamp * 1000).toLocaleString()}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading signals:', error);
+            }
+        }
+        
+        async function testCompliance(testType) {
+            const resultDiv = document.getElementById('test-result');
+            resultDiv.innerHTML = '<div class="loading"></div>';
+            
+            let request;
+            if (testType === 'pass') {
+                request = {
+                    entity_address: "0xUSER_GOOD",
+                    transaction_type: "Mint",
+                    amount: 5000,
+                    from_address: "0xUSER_GOOD",
+                    to_address: "0xVAULT",
+                    jurisdiction_shell: "0xUAE_DMCC_BANK"
+                };
+            } else if (testType === 'sanctioned') {
+                request = {
+                    entity_address: "0xSANCTIONED_ENTITY",
+                    transaction_type: "Transfer",
+                    amount: 10000,
+                    from_address: "0xSANCTIONED_ENTITY",
+                    to_address: "0xVAULT",
+                    jurisdiction_shell: "0xUAE_DMCC_BANK"
+                };
+            } else if (testType === 'small') {
+                request = {
+                    entity_address: "0xUSER_SMALL",
+                    transaction_type: "Mint",
+                    amount: 100,
+                    from_address: "0xUSER_SMALL",
+                    to_address: "0xVAULT",
+                    jurisdiction_shell: "0xUAE_DMCC_BANK"
+                };
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/compliance/check`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+                const result = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div style="color: ${result.passed ? '#86efac' : '#fca5a5'}; font-weight: bold; margin-bottom: 10px;">
+                        ${result.passed ? '✅ PASSED' : '❌ FAILED'}
+                    </div>
+                    <div>Reason: ${result.reason}</div>
+                    <div style="margin-top: 10px; font-size: 0.85em; color: #a0aec0;">
+                        Root: ${result.layer_results.root_passed ? '✅' : '❌'} ${result.layer_results.root_reason}<br>
+                        TLD: ${result.layer_results.tld_passed ? '✅' : '❌'} ${result.layer_results.tld_reason}<br>
+                        Jurisdiction: ${result.layer_results.jurisdiction_passed ? '✅' : '❌'} ${result.layer_results.jurisdiction_reason}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div style="color: #ef4444;">Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function propagateSignal() {
+            const resultDiv = document.getElementById('test-result');
+            resultDiv.innerHTML = '<div class="loading"></div>';
+            
+            const signal = {
+                signal_id: "signal_" + Date.now(),
+                signal_type: "FraudDetected",
+                origin_layer: "Jurisdiction",
+                origin_address: "0xUAE_DMCC_BANK",
+                target_entity: "0xSUSPICIOUS_ACTOR",
+                severity: 8,
+                metadata: {},
+                timestamp: Math.floor(Date.now() / 1000),
+                propagated_to: []
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/signals/propagate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(signal)
+                });
+                const result = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div style="color: #86efac; font-weight: bold; margin-bottom: 10px;">
+                        📡 Signal Propagated Successfully
+                    </div>
+                    <div>Signal ID: ${result.signal_id}</div>
+                    <div>Severity: ${result.severity}/10</div>
+                    <div style="margin-top: 10px; color: #a0aec0; font-size: 0.85em;">
+                        Signal propagated through entire network hierarchy
+                    </div>
+                `;
+                
+                // Reload signals and topology
+                setTimeout(() => {
+                    loadSignals();
+                    loadTopology();
+                }, 500);
+            } catch (error) {
+                resultDiv.innerHTML = `<div style="color: #ef4444;">Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Initial load
+        loadTopology();
+        loadHierarchy();
+        loadSignals();
+        
+        // Auto-refresh every 5 seconds
+        setInterval(() => {
+            loadTopology();
+            loadSignals();
+        }, 5000);
+    </script>
+</body>
+</html>

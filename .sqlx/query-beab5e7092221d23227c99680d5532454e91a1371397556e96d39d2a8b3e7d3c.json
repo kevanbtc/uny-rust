@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO unyk_vaults (\n            id, \n            owner_identity_id, \n            vault_type, \n            balances, \n            programmable_rules, \n            compliance_state,\n            created_at,\n            last_activity_at\n        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n        ON CONFLICT (id) DO UPDATE SET\n            balances = EXCLUDED.balances,\n            programmable_rules = EXCLUDED.programmable_rules,\n            compliance_state = EXCLUDED.compliance_state,\n            last_activity_at = EXCLUDED.last_activity_at\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar",
+        "Jsonb",
+        "Jsonb",
+        "Jsonb",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "beab5e7092221d23227c99680d5532454e91a1371397556e96d39d2a8b3e7d3c"
+}

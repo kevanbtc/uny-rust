@@ -1,0 +1,15 @@
+[package]
+name = "integration"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+identity = { path = "../identity" }
+learncoin = { path = "../learncoin" }
+vault = { path = "../vault" }
+energy = { path = "../energy" }
+anyhow = "1.0"
+serde = { workspace = true }
+chrono = "0.4"
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "json"] }
+tokio = { version = "1", features = ["full"] }

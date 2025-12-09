@@ -1,0 +1,25 @@
+{
+  "identity_id": "bob.edu",
+  "effort": {
+    "Academic": {
+      "subject": "Mathematics",
+      "duration_minutes": 60
+    }
+  },
+  "timestamp": "2025-12-06T21:20:00Z",
+  "validation_proof": {
+    "TimeLog": {
+      "start": "2025-12-06T20:20:00Z",
+      "end": "2025-12-06T21:20:00Z",
+      "device_id": "laptop-001"
+    }
+  },
+  "multipliers": {
+    "base": 1.0,
+    "streak_bonus": 0.0,
+    "difficulty": 1.0,
+    "time_bonus": 1.0,
+    "peer_ranking_bonus": 1.0,
+    "novelty_bonus": 0.0
+  }
+}

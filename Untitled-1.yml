@@ -1,0 +1,41 @@
+devnet:
+	description: Bring up the sovereign chain + service mesh locally.
+	steps:
+		- cd /home/sandbox/unykorn-superchain/unykorn-l1
+		- cargo build
+		- cargo test
+		- $env:AI_POLICY_ENDPOINT="http://localhost:8787/policy"
+		- cargo run -p node --features ai-policy
+		- cd /home/sandbox/unykorn-superchain/docker
+		- docker compose --env-file swarm.env up -d --build
+		- docker compose up -d --scale agent_firewall=3
+		- docker compose logs -f coordinator
+
+ai_policy_service:
+	prerequisites:
+		rust_toolchain: stable-x86_64-pc-windows-msvc
+		node_version: "20.x"
+	steps:
+		- cd /home/sandbox/unykorn-superchain/policy-service
+		- cp .env.example .env # fill in LLM/api keys
+		- npm install
+		- npm run build
+		- npm run start:dev
+
+hardhat_workflows:
+	steps:
+		- cd /home/sandbox/unykorn-superchain/contracts
+		- npm install
+		- npx hardhat compile
+		- npx hardhat run scripts/deploy.js --network l1
+
+llm_backtesting:
+	steps:
+		- poetry install
+		- poetry run python scripts/backtest_policy.py --window 1000 --output reports/ai_policy.json
+		- python scripts/plot_policy.py reports/ai_policy.json
+
+ollama:
+	steps:
+		- ollama serve
+		- ollama pull deepseek-r1

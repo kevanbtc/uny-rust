@@ -1,0 +1,403 @@
+# ================================================================
+# UNYKORN SOVEREIGN L1 — HYBRID CLOUD ARCHITECTURE
+# ================================================================
+# Local PC: Command center, gateway, database
+# Cloud GPU: AI policy, model inference, RL training
+# Cloud Validators: Distributed node cluster
+# ================================================================
+
+version: '3.9'
+
+networks:
+  unykorn-sovereign:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  postgres-data:
+  redis-data:
+  chain-data:
+  vault-data:
+  prometheus-data:
+  grafana-data:
+
+# ================================================================
+# LOCAL PC SERVICES (Command Center)
+# ================================================================
+
+services:
+  # MCP Gateway — Unified AI Agent Control Plane
+  unykorn-mcp-gateway:
+    image: docker/mcp-gateway:latest
+    container_name: unykorn-mcp-gateway
+    ports:
+      - "8100:8100"
+    environment:
+      - MCP_SERVERS=/etc/mcp/servers.json
+    volumes:
+      - ./config/mcp-gateway.json:/etc/mcp/servers.json:ro
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=gateway"
+      - "unykorn.tier=local"
+
+  # L1 Node (Local Instance)
+  unykorn-node-local:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.node
+    container_name: unykorn-node-local
+    ports:
+      - "3030:3030"
+      - "9615:9615"  # Prometheus metrics
+    environment:
+      - RUST_LOG=info
+      - CHAIN_ID=8810
+      - NODE_TYPE=validator
+      - DATABASE_URL=postgresql://unykorn:dev_password@postgres:5432/unykorn
+      - MCP_GATEWAY=http://unykorn-mcp-gateway:8100
+      - AI_POLICY_URL=http://unykorn-ai-policy-cloud:8788
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - chain-data:/app/data
+      - ./config:/app/config:ro
+    depends_on:
+      - postgres
+      - redis
+      - unykorn-mcp-gateway
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=consensus"
+      - "unykorn.tier=local"
+
+  # PostgreSQL (Sovereign Data Lake)
+  postgres:
+    image: postgres:16-alpine
+    container_name: unykorn-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=unykorn
+      - POSTGRES_PASSWORD=dev_password
+      - POSTGRES_DB=unykorn
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init/init-db.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./migrations:/docker-entrypoint-initdb.d/migrations:ro
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unykorn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "unykorn.layer=data"
+      - "unykorn.tier=local"
+
+  # Redis (Agent State Cache)
+  redis:
+    image: redis:7-alpine
+    container_name: unykorn-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "unykorn.layer=cache"
+      - "unykorn.tier=local"
+
+  # Indexer
+  unykorn-indexer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.indexer
+    container_name: unykorn-indexer
+    environment:
+      - NODE_URL=http://unykorn-node-local:3030
+      - DATABASE_URL=postgresql://unykorn:dev_password@postgres:5432/unykorn
+      - POLL_INTERVAL=5
+    depends_on:
+      - unykorn-node-local
+      - postgres
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=indexing"
+      - "unykorn.tier=local"
+
+  # Vault Engine (USS-11)
+  unykorn-vault-engine:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.vault-engine
+    container_name: unykorn-vault-engine
+    environment:
+      - DATABASE_URL=postgresql://unykorn:dev_password@postgres:5432/unykorn
+      - MCP_GATEWAY=http://unykorn-mcp-gateway:8100
+      - RUST_LOG=vault=info
+    volumes:
+      - vault-data:/app/vault-data
+    depends_on:
+      - postgres
+      - unykorn-mcp-gateway
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=vault"
+      - "unykorn.tier=local"
+
+  # TLD Registry (USS-2)
+  unykorn-tld-registry:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.tld-registry
+    container_name: unykorn-tld-registry
+    environment:
+      - DATABASE_URL=postgresql://unykorn:dev_password@postgres:5432/unykorn
+      - MCP_GATEWAY=http://unykorn-mcp-gateway:8100
+    depends_on:
+      - postgres
+      - unykorn-mcp-gateway
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=identity"
+      - "unykorn.tier=local"
+
+  # Prometheus (Metrics)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: unykorn-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=monitoring"
+      - "unykorn.tier=local"
+
+  # Grafana (Dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: unykorn-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=unykorn
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=monitoring"
+      - "unykorn.tier=local"
+
+# ================================================================
+# CLOUD GPU SERVICES (AI Inference Layer)
+# ================================================================
+
+  # AI Policy Engine with GPU Offload
+  unykorn-ai-policy-cloud:
+    image: unykorn/ai-policy:latest
+    container_name: unykorn-ai-policy-cloud
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - RUST_LOG=info
+      - GPU_ENABLED=true
+      - MODEL_PATH=/models
+      - INFERENCE_MODE=vllm
+    volumes:
+      - ./ai-models:/models:ro
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=ai"
+      - "unykorn.tier=cloud-gpu"
+      - "docker.offload=enabled"
+
+  # Model Runner (LLM Container)
+  unykorn-model-runner:
+    image: docker/model-runner:latest
+    container_name: unykorn-model-runner
+    ports:
+      - "11434:11434"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - MODEL=llama3.1:70b
+      - GPU_MEMORY_FRACTION=0.8
+    volumes:
+      - ./ai-models:/models
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=ai"
+      - "unykorn.tier=cloud-gpu"
+      - "docker.offload=enabled"
+
+  # Gordon AI Assistant (DevSecOps)
+  unykorn-gordon:
+    image: docker/gordon:latest
+    container_name: unykorn-gordon
+    environment:
+      - SCAN_INTERVAL=3600
+      - ALERT_WEBHOOK=${DISCORD_WEBHOOK_URL}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/gordon.yml:/etc/gordon/config.yml:ro
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=security"
+      - "unykorn.tier=local"
+
+# ================================================================
+# CLOUD VALIDATOR SERVICES (Distributed Consensus)
+# ================================================================
+
+  # Validator Node 1 (Cloud Run)
+  unykorn-validator-1:
+    image: unykorn/node:latest
+    container_name: unykorn-validator-1
+    environment:
+      - NODE_TYPE=validator
+      - VALIDATOR_ID=1
+      - GENESIS_NODES=unykorn-node-local:3030
+      - CLOUD_PROVIDER=google
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=consensus"
+      - "unykorn.tier=cloud"
+      - "cloud.provider=gcp"
+
+  # Validator Node 2 (Azure)
+  unykorn-validator-2:
+    image: unykorn/node:latest
+    container_name: unykorn-validator-2
+    environment:
+      - NODE_TYPE=validator
+      - VALIDATOR_ID=2
+      - GENESIS_NODES=unykorn-node-local:3030
+      - CLOUD_PROVIDER=azure
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=consensus"
+      - "unykorn.tier=cloud"
+      - "cloud.provider=azure"
+
+# ================================================================
+# ORACLE SERVICES
+# ================================================================
+
+  # Energy Oracle
+  unykorn-oracle-energy:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.oracle-energy
+    container_name: unykorn-oracle-energy
+    environment:
+      - NODE_URL=http://unykorn-node-local:3030
+      - INTERVAL=900  # 15 minutes
+    depends_on:
+      - unykorn-node-local
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=oracle"
+      - "unykorn.tier=local"
+
+  # Carbon Oracle
+  unykorn-oracle-carbon:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.oracle-carbon
+    container_name: unykorn-oracle-carbon
+    environment:
+      - NODE_URL=http://unykorn-node-local:3030
+      - INTERVAL=3600  # 1 hour
+    depends_on:
+      - unykorn-node-local
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=oracle"
+      - "unykorn.tier=local"
+
+# ================================================================
+# FRONTEND SERVICES
+# ================================================================
+
+  # Dashboard (Explorer)
+  unykorn-dashboard:
+    build:
+      context: ./tld-demo
+      dockerfile: Dockerfile
+    container_name: unykorn-dashboard
+    ports:
+      - "8080:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3030
+      - NEXT_PUBLIC_WS_URL=ws://localhost:3030
+    depends_on:
+      - unykorn-node-local
+    networks:
+      - unykorn-sovereign
+    restart: unless-stopped
+    labels:
+      - "unykorn.layer=frontend"
+      - "unykorn.tier=local"

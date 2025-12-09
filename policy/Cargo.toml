@@ -1,0 +1,20 @@
+[package]
+name = "policy"
+version = "0.0.1"
+edition = "2021"
+
+[features]
+ai-policy = ["reqwest"]
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+common = { path = "../common" }
+identity = { path = "../system-modules/identity" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

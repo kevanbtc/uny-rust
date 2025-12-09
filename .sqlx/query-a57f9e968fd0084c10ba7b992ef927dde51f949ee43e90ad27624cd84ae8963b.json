@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \n            id,\n            owner_identity_id,\n            vault_type,\n            balances,\n            programmable_rules,\n            compliance_state,\n            created_at,\n            last_activity_at\n        FROM unyk_vaults\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "owner_identity_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "vault_type",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "balances",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 4,
+        "name": "programmable_rules",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 5,
+        "name": "compliance_state",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "last_activity_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "a57f9e968fd0084c10ba7b992ef927dde51f949ee43e90ad27624cd84ae8963b"
+}

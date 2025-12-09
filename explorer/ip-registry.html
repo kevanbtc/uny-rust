@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unykorn IP Registry - Sovereign Certificate Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 1.2em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #a0a0a0;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .certificate-grid {
+            display: grid;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .certificate-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .certificate-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(102, 126, 234, 0.5);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.2);
+        }
+
+        .certificate-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .certificate-id {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .certificate-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-active {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+            border: 1px solid rgba(76, 175, 80, 0.5);
+        }
+
+        .status-locked {
+            background: rgba(255, 152, 0, 0.2);
+            color: #FF9800;
+            border: 1px solid rgba(255, 152, 0, 0.5);
+        }
+
+        .certificate-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .detail-label {
+            color: #a0a0a0;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            color: #e0e0e0;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            font-size: 0.9em;
+        }
+
+        .manifest-hash {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .manifest-hash .detail-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .vault-section {
+            background: rgba(118, 75, 162, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(118, 75, 162, 0.3);
+            margin-top: 20px;
+        }
+
+        .vault-header {
+            font-size: 1.3em;
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .license-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .license-table th,
+        .license-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .license-table th {
+            color: #a0a0a0;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .license-table td {
+            color: #e0e0e0;
+        }
+
+        .license-type {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .license-commercial {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+        }
+
+        .license-research {
+            background: rgba(33, 150, 243, 0.2);
+            color: #2196F3;
+        }
+
+        .license-educational {
+            background: rgba(255, 152, 0, 0.2);
+            color: #FF9800;
+        }
+
+        .royalty-balance {
+            background: rgba(76, 175, 80, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .royalty-amount {
+            font-size: 2em;
+            color: #4CAF50;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .royalty-label {
+            color: #a0a0a0;
+            font-size: 0.9em;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .timestamp {
+            color: #a0a0a0;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .compliance-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-top: 10px;
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+            border: 1px solid rgba(76, 175, 80, 0.5);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #a0a0a0;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ UNYKORN IP REGISTRY</h1>
+            <p class="subtitle">Sovereign Certificate Authority - Cryptographic Ownership Proof</p>
+            <div class="compliance-badge">✓ Integrated with Hierarchical Compliance Engine</div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalCertificates">1</div>
+                <div class="stat-label">IP Certificates</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalVaults">1</div>
+                <div class="stat-label">Active Vaults</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalLicenses">0</div>
+                <div class="stat-label">Licenses Issued</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalRoyalties">0 ETH</div>
+                <div class="stat-label">Total Royalties</div>
+            </div>
+        </div>
+
+        <div class="certificate-grid" id="certificateGrid">
+            <!-- Certificate #1 - Unykorn System -->
+            <div class="certificate-card">
+                <div class="certificate-header">
+                    <div class="certificate-id">IP Certificate #1</div>
+                    <div class="certificate-status status-locked">🔒 Soulbound</div>
+                </div>
+
+                <div class="manifest-hash">
+                    <div class="detail-label">Manifest Hash (SHA256)</div>
+                    <div class="detail-value">5BE59F4E6ED187C6E9CFA2DB37A71FB867E10B20FC6A3D9FD627ACF88DCD298D</div>
+                </div>
+
+                <div class="certificate-details">
+                    <div class="detail-item">
+                        <div class="detail-label">File Count</div>
+                        <div class="detail-value">70 Files</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Creator</div>
+                        <div class="detail-value">Kevan Burns</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">System</div>
+                        <div class="detail-value">Unykorn Financial OS</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Timestamp</div>
+                        <div class="detail-value">1765244862<br><span class="timestamp">Dec 9, 2025 01:47:41 UTC</span></div>
+                    </div>
+                </div>
+
+                <div class="certificate-details">
+                    <div class="detail-item">
+                        <div class="detail-label">IPFS CID</div>
+                        <div class="detail-value pulse">[Pending Upload]</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Arweave TX</div>
+                        <div class="detail-value pulse">[Pending Upload]</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Bitcoin Anchor</div>
+                        <div class="detail-value pulse">[Pending OpenTimestamps]</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Compliance Status</div>
+                        <div class="detail-value">✓ Registered in Root Registry</div>
+                    </div>
+                </div>
+
+                <div class="vault-section">
+                    <div class="vault-header">📦 IP Vault</div>
+                    
+                    <div class="certificate-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Vault Address</div>
+                            <div class="detail-value" id="vaultAddress">[Created after deployment]</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Token ID</div>
+                            <div class="detail-value">1</div>
+                        </div>
+                    </div>
+
+                    <div class="royalty-balance">
+                        <div class="royalty-amount" id="royaltyBalance">0.00 ETH</div>
+                        <div class="royalty-label">Total Royalties Collected</div>
+                    </div>
+
+                    <table class="license-table" id="licenseTable">
+                        <thead>
+                            <tr>
+                                <th>Licensee</th>
+                                <th>Type</th>
+                                <th>Royalty Rate</th>
+                                <th>Valid Until</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 30px; color: #a0a0a0;">
+                                    No licenses issued yet
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="grantLicense()">
+                        Issue License
+                    </button>
+                    <button class="btn btn-primary" onclick="updateIPFS()">
+                        Update IPFS CID
+                    </button>
+                    <button class="btn btn-primary" onclick="updateArweave()">
+                        Update Arweave TX
+                    </button>
+                    <button class="btn btn-secondary" onclick="viewManifest()">
+                        View Full Manifest
+                    </button>
+                    <button class="btn btn-secondary" onclick="withdrawRoyalties()">
+                        Withdraw Royalties
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; padding: 30px; background: rgba(255, 255, 255, 0.05); border-radius: 15px; border: 1px solid rgba(255, 255, 255, 0.1);">
+            <h3 style="color: #667eea; margin-bottom: 15px;">Sovereign IP Protection System</h3>
+            <p style="color: #a0a0a0; line-height: 1.6;">
+                All intellectual property registered on <strong>Unykorn L1 Mainnet</strong> (Chain ID: 1337).<br>
+                Cryptographic proof anchored to IPFS, Arweave, and Bitcoin blockchain.<br>
+                Integrated with hierarchical compliance engine for regulatory validation.<br>
+                <strong>No external dependencies. Full sovereignty.</strong>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Contract addresses (filled after deployment)
+        const CERTIFICATE_CONTRACT = "[To be filled after deployment]";
+        const FACTORY_CONTRACT = "[To be filled after deployment]";
+        const VAULT_CONTRACT = "[To be filled after vault creation]";
+
+        // Web3 connection (placeholder)
+        async function connectWeb3() {
+            // TODO: Integrate with Unykorn L1 RPC
+            console.log("Connecting to Unykorn L1...");
+        }
+
+        // License management
+        function grantLicense() {
+            alert("License Issuance\n\nThis will open a form to:\n- Select license type (Commercial/Research/Educational)\n- Set royalty rate (for commercial licenses)\n- Define validity period\n- Record on-chain via vault contract");
+        }
+
+        function updateIPFS() {
+            alert("Update IPFS CID\n\nAfter uploading IP dossier to IPFS:\n1. Get IPFS CID\n2. Call certificate.updateIPFSCID(tokenId, cid)\n3. CID permanently recorded on-chain");
+        }
+
+        function updateArweave() {
+            alert("Update Arweave TX\n\nAfter uploading IP dossier to Arweave:\n1. Get Arweave TX hash\n2. Call certificate.updateArweaveTX(tokenId, tx)\n3. TX permanently recorded on-chain");
+        }
+
+        function viewManifest() {
+            window.open("c:\\Users\\Kevan\\unykorn-ip-dossier\\UNYKORN-IP-MANIFEST.json", "_blank");
+        }
+
+        function withdrawRoyalties() {
+            alert("Withdraw Royalties\n\nThis will:\n1. Check accumulated balance in vault\n2. Transfer ETH to certificate holder\n3. Update royalty tracking on-chain");
+        }
+
+        // Real-time data loading (to be implemented)
+        async function loadCertificateData() {
+            // TODO: Query certificate contract for:
+            // - Token metadata
+            // - IPFS/Arweave anchors
+            // - Transfer lock status
+            
+            // TODO: Query vault contract for:
+            // - Active licenses
+            // - Royalty balance
+            // - Legal filings
+            // - IP version history
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            console.log("Unykorn IP Registry loaded");
+            console.log("Manifest Hash: 5BE59F4E6ED187C6E9CFA2DB37A71FB867E10B20FC6A3D9FD627ACF88DCD298D");
+            
+            // Connect to Unykorn L1 when available
+            // connectWeb3();
+            // loadCertificateData();
+        });
+    </script>
+</body>
+</html>

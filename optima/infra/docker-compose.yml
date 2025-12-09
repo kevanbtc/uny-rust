@@ -1,0 +1,287 @@
+version: '3.8'
+
+networks:
+  optima-net:
+    driver: bridge
+  unykorn-net:
+    external: true
+
+volumes:
+  postgres-data:
+  dubai-validator-1-data:
+  dubai-validator-2-data:
+  dubai-validator-3-data:
+  turkey-validator-1-data:
+  turkey-validator-2-data:
+  turkey-validator-3-data:
+  jordan-validator-1-data:
+  jordan-validator-2-data:
+
+services:
+  # ========== UNYKORN L1 CORE (Settlement Engine) ==========
+  unykorn-gateway:
+    container_name: unykorn-gateway
+    image: unykorn-gateway:latest
+    networks:
+      - unykorn-net
+    ports:
+      - "3030:3030"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3030/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  unykorn-node:
+    container_name: unykorn-node
+    image: unykorn-node:latest
+    networks:
+      - unykorn-net
+    expose:
+      - "3030"
+      - "9090"
+    environment:
+      - RUST_LOG=node=info,unykorn=info
+      - CHAIN_ID=8810
+      - NETWORK_MODE=optima
+    volumes:
+      - ./data:/app/data
+
+  unykorn-postgres:
+    container_name: unykorn-postgres
+    image: postgres:15-alpine
+    networks:
+      - unykorn-net
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=unykorn
+      - POSTGRES_USER=unykorn
+      - POSTGRES_PASSWORD=dev_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unykorn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========== DUBAI VALIDATORS (3 nodes) ==========
+  optima-dubai-validator-1:
+    container_name: optima-dubai-validator-1
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8101:8080"  # HTTP API
+      - "9101:9000"  # P2P
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=UAE
+      - VALIDATOR_ID=dubai-1
+      - PEER_ID_SEED=dubai_validator_1_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+    volumes:
+      - dubai-validator-1-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  optima-dubai-validator-2:
+    container_name: optima-dubai-validator-2
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8102:8080"
+      - "9102:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=UAE
+      - VALIDATOR_ID=dubai-2
+      - PEER_ID_SEED=dubai_validator_2_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-dubai-validator-1/tcp/9000
+    volumes:
+      - dubai-validator-2-data:/app/data
+    depends_on:
+      - optima-dubai-validator-1
+
+  optima-dubai-validator-3:
+    container_name: optima-dubai-validator-3
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8103:8080"
+      - "9103:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=UAE
+      - VALIDATOR_ID=dubai-3
+      - PEER_ID_SEED=dubai_validator_3_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-dubai-validator-1/tcp/9000
+    volumes:
+      - dubai-validator-3-data:/app/data
+    depends_on:
+      - optima-dubai-validator-1
+
+  # ========== TURKEY VALIDATORS (3 nodes) ==========
+  optima-turkey-validator-1:
+    container_name: optima-turkey-validator-1
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8201:8080"
+      - "9201:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=TR
+      - VALIDATOR_ID=turkey-1
+      - PEER_ID_SEED=turkey_validator_1_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-dubai-validator-1/tcp/9000
+    volumes:
+      - turkey-validator-1-data:/app/data
+    depends_on:
+      - optima-dubai-validator-1
+
+  optima-turkey-validator-2:
+    container_name: optima-turkey-validator-2
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8202:8080"
+      - "9202:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=TR
+      - VALIDATOR_ID=turkey-2
+      - PEER_ID_SEED=turkey_validator_2_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-turkey-validator-1/tcp/9000
+    volumes:
+      - turkey-validator-2-data:/app/data
+    depends_on:
+      - optima-turkey-validator-1
+
+  optima-turkey-validator-3:
+    container_name: optima-turkey-validator-3
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8203:8080"
+      - "9203:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=TR
+      - VALIDATOR_ID=turkey-3
+      - PEER_ID_SEED=turkey_validator_3_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-turkey-validator-1/tcp/9000
+    volumes:
+      - turkey-validator-3-data:/app/data
+    depends_on:
+      - optima-turkey-validator-1
+
+  # ========== JORDAN VALIDATORS (2 nodes) ==========
+  optima-jordan-validator-1:
+    container_name: optima-jordan-validator-1
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8301:8080"
+      - "9301:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=JO
+      - VALIDATOR_ID=jordan-1
+      - PEER_ID_SEED=jordan_validator_1_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-dubai-validator-1/tcp/9000
+    volumes:
+      - jordan-validator-1-data:/app/data
+    depends_on:
+      - optima-dubai-validator-1
+
+  optima-jordan-validator-2:
+    container_name: optima-jordan-validator-2
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.validator
+    networks:
+      - optima-net
+      - unykorn-net
+    ports:
+      - "8302:8080"
+      - "9302:9000"
+    environment:
+      - RUST_LOG=optima=info,validator=info
+      - JURISDICTION=JO
+      - VALIDATOR_ID=jordan-2
+      - PEER_ID_SEED=jordan_validator_2_seed
+      - L1_BRIDGE_URL=http://unykorn-node:3030
+      - BOOTSTRAP_PEER=/ip4/optima-jordan-validator-1/tcp/9000
+    volumes:
+      - jordan-validator-2-data:/app/data
+    depends_on:
+      - optima-jordan-validator-1
+
+  # ========== OPTIMA SERVICES ==========
+  optima-indexer:
+    container_name: optima-indexer
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.indexer
+    networks:
+      - optima-net
+      - unykorn-net
+    environment:
+      - DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+      - VALIDATOR_URLS=http://optima-dubai-validator-1:8080,http://optima-turkey-validator-1:8080,http://optima-jordan-validator-1:8080
+    depends_on:
+      - unykorn-postgres
+      - optima-dubai-validator-1
+
+  optima-api-gateway:
+    container_name: optima-api-gateway
+    build:
+      context: ..
+      dockerfile: optima/infra/docker/Dockerfile.api-gateway
+    networks:
+      - optima-net
+    ports:
+      - "4000:4000"
+    environment:
+      - INDEXER_URL=http://optima-indexer:3000
+      - VALIDATOR_URLS=http://optima-dubai-validator-1:8080,http://optima-turkey-validator-1:8080,http://optima-jordan-validator-1:8080
+    depends_on:
+      - optima-indexer

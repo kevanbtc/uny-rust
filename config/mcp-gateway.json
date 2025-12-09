@@ -1,0 +1,92 @@
+{
+  "mcpServers": {
+    "unykorn-vault": {
+      "url": "http://unykorn-vault-engine:8101/mcp",
+      "methods": [
+        "vault.create",
+        "vault.get_balance",
+        "vault.transfer",
+        "vault.freeze",
+        "vault.unfreeze"
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "${VAULT_MCP_TOKEN}"
+      }
+    },
+    "unykorn-identity": {
+      "url": "http://unykorn-tld-registry:8102/mcp",
+      "methods": [
+        "identity.register",
+        "identity.get",
+        "identity.mint_subdomain",
+        "identity.check_availability"
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "${IDENTITY_MCP_TOKEN}"
+      }
+    },
+    "unykorn-compliance": {
+      "url": "http://unykorn-node-local:3030/mcp/compliance",
+      "methods": [
+        "compliance.kyc_check",
+        "compliance.sanctions_check",
+        "compliance.approve_transaction"
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "${COMPLIANCE_MCP_TOKEN}"
+      }
+    },
+    "unykorn-ai-policy": {
+      "url": "http://unykorn-ai-policy-cloud:8788/mcp",
+      "methods": [
+        "ai.recommend_fee",
+        "ai.detect_mev",
+        "ai.predict_risk"
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "${AI_POLICY_MCP_TOKEN}"
+      }
+    },
+    "unykorn-oracle-energy": {
+      "url": "http://unykorn-oracle-energy:8103/mcp",
+      "methods": [
+        "oracle.submit_reading",
+        "oracle.verify_proof"
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "${ORACLE_MCP_TOKEN}"
+      }
+    },
+    "docker-hub": {
+      "url": "docker/hub-mcp-server",
+      "methods": [
+        "hub.search_images",
+        "hub.get_vulnerabilities",
+        "hub.list_tags"
+      ]
+    }
+  },
+  "routing": {
+    "default_timeout": 30000,
+    "retry_strategy": {
+      "max_retries": 3,
+      "backoff_ms": 1000
+    },
+    "load_balancing": "round-robin"
+  },
+  "security": {
+    "rate_limiting": {
+      "requests_per_minute": 1000,
+      "burst_size": 100
+    },
+    "cors": {
+      "allowed_origins": ["http://localhost:8080", "http://localhost:3000"],
+      "allowed_methods": ["GET", "POST", "PUT", "DELETE"]
+    }
+  }
+}

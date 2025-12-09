@@ -1,0 +1,49 @@
+# Unykorn Oracle Dockerfile (Multi-purpose: Energy, Carbon, etc.)
+
+FROM rustlang/rust:nightly-slim as builder
+
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+
+RUN cargo new --bin oracle
+WORKDIR /build/oracle
+
+RUN echo '[package]\n\
+name = "oracle"\n\
+version = "0.1.0"\n\
+edition = "2021"\n\
+\n\
+[dependencies]\n\
+tokio = { version = "1", features = ["full"] }\n\
+reqwest = { version = "0.12", features = ["json"] }\n\
+serde = { version = "1", features = ["derive"] }\n\
+serde_json = "1"\n\
+anyhow = "1"\n\
+tracing = "0.1"\n\
+tracing-subscriber = "0.3"\n\
+chrono = "0.4"\n\
+rand = "0.8"\n\
+sha2 = "0.10"\n\
+hex = "0.4"' > Cargo.toml
+
+COPY docker/oracle-src/main.rs ./src/
+
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=builder /build/oracle/target/release/oracle /app/oracle
+
+CMD ["/app/oracle"]

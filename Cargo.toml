@@ -1,0 +1,54 @@
+[workspace]
+members = [
+    "common",
+    "ledger",
+    "state",
+    "vm",
+    "consensus",
+    "genesis",
+    "rpc",
+    "policy",
+    "automation",
+    "node",
+    "ai-policy-server",
+    "ai-fee-optimizer",
+    "ai-orchestrator",
+    "citizen-onboarding",
+    "tld-engine",
+    "system-modules/treasury",
+    "system-modules/identity",
+    "system-modules/vaults",
+    "system-modules/rwa",
+    "system-modules/governance",
+    "system-modules/learncoin",
+    "system-modules/vault",
+    "system-modules/integration",
+    "system-modules/energy",
+    "system-modules/carbon",
+    "system-modules/compliance",
+    "system-modules/notary",
+    "system-modules/ip-registrar",
+    "system-modules/credit-ledger",
+    "system-modules/openai-integration",
+    "system-modules/hierarchical-compliance",
+    "pallets/uss2_identity_object",
+    "pallets/uss11_vault_account"
+]
+resolver = "2"
+
+[workspace.package]
+authors = ["Unykorn Labs"]
+edition = "2021"
+license = "Apache-2.0"
+version = "0.0.1"
+
+[workspace.dependencies]
+anyhow = "1"
+async-trait = "0.1"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }

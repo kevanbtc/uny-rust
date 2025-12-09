@@ -1,0 +1,317 @@
+# ==============================================================================
+# UNYKORN SOVEREIGN L1 - FULL AI AUTONOMOUS SYSTEM
+# ==============================================================================
+# Complete orchestration with AI systems, blockchain, monitoring, and automation
+# ==============================================================================
+
+services:
+  # ========== DATABASE ==========
+  unykorn-postgres:
+    image: postgres:15-alpine
+    container_name: unykorn-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=unykorn
+      - POSTGRES_USER=unykorn
+      - POSTGRES_PASSWORD=dev_password
+    volumes:
+      - ./init/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - ./migrations/ai_persistence.sql:/docker-entrypoint-initdb.d/02-ai-persistence.sql
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unykorn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== REDIS (AI Pub/Sub) ==========
+  unykorn-redis:
+    image: redis:7-alpine
+    container_name: unykorn-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== CORE L1 NODE ==========
+  unykorn-node:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.node
+    container_name: unykorn-node
+    expose:
+      - "3030"
+    environment:
+      - RUST_LOG=node=debug,integration=info,energy=info
+      - CHAIN_ID=8810
+      - NETWORK_MODE=dev
+      - DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+      - AI_POLICY_URL=http://unykorn-ai-policy:8788
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -e /proc/1/exe"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    depends_on:
+      unykorn-postgres:
+        condition: service_healthy
+      unykorn-ai-policy:
+        condition: service_healthy
+    networks:
+      - unykorn-net
+
+  # ========== DATABASE PROXY ==========
+  unykorn-db-proxy:
+    build:
+      context: ./db-proxy
+      dockerfile: Dockerfile
+    container_name: unykorn-db-proxy
+    ports:
+      - "8787:8787"
+    environment:
+      - DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+      - PORT=8787
+    depends_on:
+      unykorn-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== AI CORE SERVICES ==========
+
+  # AI Policy RL - Reinforcement Learning Engine
+  unykorn-ai-policy:
+    image: unykorn-ai-policy:latest
+    container_name: unykorn-ai-policy
+    expose:
+      - "8788"
+    environment:
+      - RUST_LOG=ai_policy_rl=info
+      - DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+      - REDIS_URL=redis://unykorn-redis:6379
+    volumes:
+      - ai-policy-data:/data
+    depends_on:
+      unykorn-postgres:
+        condition: service_healthy
+      unykorn-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8788/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # AI Fee Optimizer - Meta-Learning & Correlation Analysis
+  unykorn-ai-fee-optimizer:
+    build:
+      context: .
+      dockerfile: ai-fee-optimizer/Dockerfile
+    container_name: unykorn-ai-fee-optimizer
+    ports:
+      - "8789:8789"
+    environment:
+      - PROMETHEUS_URL=http://prometheus:9090
+      - DB_PATH=/data/metrics_cache.db
+      - COLLECTION_INTERVAL_SECS=60
+      - API_PORT=8789
+      - RUST_LOG=ai_fee_optimizer=debug,info
+      - DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+    volumes:
+      - ai-optimizer-data:/data
+    depends_on:
+      - prometheus
+      - unykorn-ai-policy
+      - unykorn-postgres
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8789/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # AI Orchestrator - Central Coordinator & Session State Manager
+  unykorn-ai-orchestrator:
+    build:
+      context: .
+      dockerfile: ai-orchestrator/Dockerfile
+    container_name: unykorn-ai-orchestrator
+    ports:
+      - "8790:8790"
+    environment:
+      - DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+      - REDIS_URL=redis://unykorn-redis:6379
+      - RUST_LOG=ai_orchestrator=debug,info
+    depends_on:
+      unykorn-postgres:
+        condition: service_healthy
+      unykorn-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8790/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== AUTONOMOUS SYSTEMS ==========
+
+  # Autonomous USS Minter - Continuous NFT/Contract Minting
+  unykorn-autonomous-minter:
+    build:
+      context: ./autonomous-minter
+      dockerfile: Dockerfile
+    container_name: unykorn-autonomous-minter
+    environment:
+      - BLOCKCHAIN_API=http://unykorn-node:3030
+      - IPFS_ROOT_CID=QmYL5SxGZu8DMUvYPe1JXumA6TJjo9G9jv85AwK5k4nYS7
+      - MINT_INTERVAL_SECONDS=10
+    volumes:
+      - ./ipfs-mints:/output
+    depends_on:
+      - unykorn-node
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== AI INFERENCE (OPTIONAL) ==========
+
+  # Ollama - Local LLM Inference
+  unykorn-ai-ollama:
+    image: ollama/ollama:latest
+    container_name: unykorn-ai-ollama
+    ports:
+      - "11435:11434"
+    volumes:
+      - ./ai/models:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== MONITORING ==========
+
+  # Prometheus - Metrics Collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: unykorn-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # Grafana - Monitoring Dashboards
+  grafana:
+    image: grafana/grafana:latest
+    container_name: unykorn-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=unykorn
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=http://localhost:3000
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== EXPLORER ==========
+  unykorn-explorer:
+    build:
+      context: ./explorer
+      dockerfile: Dockerfile
+    container_name: unykorn-explorer
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://unykorn-db-proxy:8787
+    depends_on:
+      - unykorn-db-proxy
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+  # ========== IPFS (OPTIONAL) ==========
+  unykorn-ipfs:
+    image: ipfs/kubo:latest
+    container_name: unykorn-ipfs
+    ports:
+      - "4001:4001"
+      - "5001:5001"
+      - "8081:8080"
+    volumes:
+      - ipfs-data:/data/ipfs
+    environment:
+      - IPFS_PROFILE=server
+    restart: unless-stopped
+    networks:
+      - unykorn-net
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+  ipfs-data:
+  ai-policy-data:
+  ai-optimizer-data:
+
+networks:
+  unykorn-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

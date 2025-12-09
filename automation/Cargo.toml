@@ -1,0 +1,13 @@
+[package]
+name = "automation"
+version = "0.0.1"
+edition = "2021"
+
+[dependencies]
+anyhow = { workspace = true }
+common = { path = "../common" }
+policy = { path = "../policy" }
+serde = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+identity = { path = "../system-modules/identity" }

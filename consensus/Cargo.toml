@@ -1,0 +1,9 @@
+[package]
+name = "consensus"
+version = "0.0.1"
+edition = "2021"
+
+[dependencies]
+anyhow = { workspace = true }
+common = { path = "../common" }
+tracing = { workspace = true }

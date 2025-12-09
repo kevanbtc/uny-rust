@@ -1,0 +1,60 @@
+# Unykorn Testnet Configuration
+# Fast, disposable sandbox for protocol development
+
+[network]
+chain_id = 9001
+network_name = "Unykorn Testnet"
+block_time_ms = 500  # 0.5 second blocks (fast testing)
+max_block_size = 10485760  # 10MB
+
+[consensus]
+consensus_type = "PoA"  # Proof of Authority for testnet
+validator_set = ["testnet-validator-1"]
+min_validators = 1
+block_reward = 0  # No rewards on testnet
+
+[genesis]
+# Testnet genesis account (DO NOT USE IN PRODUCTION)
+genesis_account = "0x0000000000000000000000000000000000001337"
+initial_balance = "1000000000000000000000000000"  # 1 billion tokens for testing
+
+# Pre-funded test accounts
+test_accounts = [
+    "0x1000000000000000000000000000000000000001",
+    "0x2000000000000000000000000000000000000002",
+    "0x3000000000000000000000000000000000000003"
+]
+test_balance = "10000000000000000000000"  # 10,000 tokens each
+
+[rpc]
+listen_address = "127.0.0.1"
+port = 8546  # Different port from mainnet (8545)
+cors_origins = ["*"]
+enable_dangerous_methods = true  # Allow reset, debug methods
+
+[api]
+listen_address = "127.0.0.1"
+port = 3031  # Different from mainnet (3030)
+
+[storage]
+data_dir = "./unykorn-testnet-data"
+state_db = "leveldb"
+archive_mode = false  # Don't keep full history on testnet
+
+[gas]
+min_gas_price = 0  # Free gas for testing
+max_gas_per_block = 30000000
+
+[features]
+enable_debug_mode = true
+enable_state_reset = true  # Allow resetting chain state
+enable_time_travel = true  # Allow manipulating block timestamps
+enable_instant_finality = true  # No need to wait for confirmations
+
+[bootnodes]
+# No external bootnodes - testnet is local only
+peers = []
+
+[logging]
+level = "debug"
+output = "unykorn-testnet.log"

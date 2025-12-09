@@ -1,0 +1,60 @@
+{
+  "dashboard": {
+    "title": "Unykorn L1 - Sector Activity",
+    "tags": ["unykorn", "sectors", "energy", "carbon"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Energy Sector - kWh Produced",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(energy_kwh_produced_total[5m]))",
+            "legendFormat": "kWh/sec"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Carbon Sector - CO2e Sequestered",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(carbon_co2_sequestered_total[1h]))",
+            "legendFormat": "tons CO2e/hour"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Sector Event Submission Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(sector_events_submitted_total[5m])",
+            "legendFormat": "{{sector}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+      },
+      {
+        "id": 4,
+        "title": "Validation Failures by Sector",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(sector_validation_failures_total[5m])",
+            "legendFormat": "{{sector}} - {{reason}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+      }
+    ],
+    "refresh": "10s",
+    "schemaVersion": 16,
+    "version": 1
+  }
+}

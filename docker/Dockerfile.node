@@ -1,0 +1,51 @@
+# Unykorn L1 Node Dockerfile
+# Multi-stage build for optimized image size
+
+FROM rustlang/rust:nightly-slim as builder
+
+# Install dependencies
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    build-essential \
+    curl \
+    postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+
+# Copy everything
+COPY . .
+
+# Set environment for SQLx offline mode
+ENV SQLX_OFFLINE=true
+ENV DATABASE_URL=postgresql://unykorn:dev_password@unykorn-postgres:5432/unykorn
+
+# Build the node
+RUN cargo build --release --bin node
+
+# Runtime stage
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy binary from builder
+COPY --from=builder /build/target/release/node /app/node
+
+# Create data directory
+RUN mkdir -p /data
+
+# Expose ports
+EXPOSE 3030 9090
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:3030/status || exit 1
+
+# Run node
+CMD ["/app/node"]

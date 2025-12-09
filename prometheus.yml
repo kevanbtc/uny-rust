@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    cluster: 'unykorn-l1'
+    environment: 'development'
+
+scrape_configs:
+  - job_name: 'unykorn-node'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['host.docker.internal:3030', 'localhost:3030', '127.0.0.1:3030']
+        labels:
+          instance: 'node-1'
+          chain_id: '8810'
+    scrape_interval: 5s
+    scrape_timeout: 4s
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

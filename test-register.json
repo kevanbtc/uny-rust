@@ -1,0 +1,6 @@
+{
+  "student_id": "alice.edu",
+  "guardian_ids": ["parent_alice"],
+  "age": 14,
+  "grade_level": 9
+}

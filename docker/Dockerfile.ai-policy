@@ -1,0 +1,30 @@
+FROM rust:1.75 AS builder
+
+WORKDIR /build
+
+# Copy AI policy server source
+COPY ai-policy-rl/Cargo.toml ./
+COPY ai-policy-rl/src ./src
+
+# Build release binary (will generate new lock file)
+RUN cargo build --release
+
+# Runtime stage
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy binary
+COPY --from=builder /build/target/release/ai-policy-rl /app/ai-policy-rl
+
+EXPOSE 8788
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8788/health || exit 1
+
+CMD ["/app/ai-policy-rl"]

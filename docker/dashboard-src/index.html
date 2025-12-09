@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unykorn Sovereign L1 - Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); }
+        .card h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .metric:last-child { border-bottom: none; }
+        .metric-value {
+            font-weight: bold;
+            color: #00ff88;
+        }
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-online { background: #00ff88; box-shadow: 0 0 10px #00ff88; }
+        .status-offline { background: #ff4444; }
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            opacity: 0.5;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 UNYKORN SOVEREIGN L1</h1>
+        
+        <div class="grid">
+            <div class="card">
+                <h2>⛓️ Blockchain Status</h2>
+                <div class="metric">
+                    <span>Height</span>
+                    <span class="metric-value" id="height">Loading...</span>
+                </div>
+                <div class="metric">
+                    <span>Mempool</span>
+                    <span class="metric-value" id="mempool">Loading...</span>
+                </div>
+                <div class="metric">
+                    <span>Protocol Revenue</span>
+                    <span class="metric-value" id="revenue">Loading...</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🏭 Energy Sector</h2>
+                <div class="metric">
+                    <span>Active Sources</span>
+                    <span class="metric-value">1</span>
+                </div>
+                <div class="metric">
+                    <span>Total kWh</span>
+                    <span class="metric-value" id="energy-kwh">0</span>
+                </div>
+                <div class="metric">
+                    <span>Tokens Minted</span>
+                    <span class="metric-value" id="energy-tokens">0</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🌱 Carbon Sector</h2>
+                <div class="metric">
+                    <span>Active Projects</span>
+                    <span class="metric-value">1</span>
+                </div>
+                <div class="metric">
+                    <span>CO2 Offset (tons)</span>
+                    <span class="metric-value">0</span>
+                </div>
+                <div class="metric">
+                    <span>Credits Issued</span>
+                    <span class="metric-value">0</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📚 Education Sector</h2>
+                <div class="metric">
+                    <span>Active Students</span>
+                    <span class="metric-value">0</span>
+                </div>
+                <div class="metric">
+                    <span>LearnCoin Minted</span>
+                    <span class="metric-value">0</span>
+                </div>
+                <div class="metric">
+                    <span>Total Effort</span>
+                    <span class="metric-value">0</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🤖 AI Services</h2>
+                <div class="metric">
+                    <span><span class="status-dot status-online"></span>Ollama</span>
+                    <span class="metric-value">Online</span>
+                </div>
+                <div class="metric">
+                    <span><span class="status-dot status-online"></span>vLLM</span>
+                    <span class="metric-value">Online</span>
+                </div>
+                <div class="metric">
+                    <span>Agent Tasks</span>
+                    <span class="metric-value">0</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📊 Infrastructure</h2>
+                <div class="metric">
+                    <span><span class="status-dot status-online"></span>Prometheus</span>
+                    <span class="metric-value">Online</span>
+                </div>
+                <div class="metric">
+                    <span><span class="status-dot status-online"></span>Grafana</span>
+                    <span class="metric-value">Online</span>
+                </div>
+                <div class="metric">
+                    <span><span class="status-dot status-online"></span>IPFS</span>
+                    <span class="metric-value">Online</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            Unykorn Sovereign L1 | Chain ID: 8810 | Multi-Sector Economic Engine
+        </div>
+    </div>
+    
+    <script>
+        async function updateStatus() {
+            try {
+                const resp = await fetch('http://localhost:3030/status');
+                const data = await resp.json();
+                document.getElementById('height').textContent = data.height || '0';
+                document.getElementById('mempool').textContent = data.mempool_size || '0';
+                document.getElementById('revenue').textContent = data.protocol_revenue || '0';
+            } catch (e) {
+                console.error('Failed to fetch status:', e);
+            }
+        }
+        
+        updateStatus();
+        setInterval(updateStatus, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        CREATE TABLE IF NOT EXISTS vault_transactions (\n            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n            vault_id UUID NOT NULL,\n            tx_type VARCHAR(20) NOT NULL,\n            asset_id VARCHAR(10) NOT NULL,\n            amount NUMERIC(78,0) NOT NULL,\n            counterparty_vault_id UUID,\n            timestamp TIMESTAMP NOT NULL DEFAULT NOW(),\n            FOREIGN KEY (vault_id) REFERENCES unyk_vaults(id)\n        )\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "d455085ddb4e0ab1f2797082f15132edaae0100d4904cc382273eb8bbed6bfa8"
+}

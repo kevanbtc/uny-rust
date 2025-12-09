@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \n            s.id AS subdomain_id,\n            s.full_domain,\n            i.id AS identity_id,\n            v.id AS vault_id,\n            i.owner_address,\n            i.public_key,\n            v.balances AS vault_balances,\n            i.compliance_profile,\n            k.kyc_level,\n            sc.risk_score AS sanctions_risk_score,\n            s.minted_at,\n            s.active\n        FROM unyk_subdomains s\n        JOIN unyk_identities i ON s.identity_id = i.id\n        JOIN unyk_vaults v ON s.vault_id = v.id\n        LEFT JOIN unyk_kyc_records k ON i.id = k.identity_id AND k.status = 'approved'\n        LEFT JOIN unyk_sanctions_checks sc ON i.id = sc.identity_id \n            AND sc.checked_at = (SELECT MAX(checked_at) FROM unyk_sanctions_checks WHERE identity_id = i.id)\n        WHERE s.full_domain = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "subdomain_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "full_domain",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "identity_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "vault_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "owner_address",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "public_key",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 6,
+        "name": "vault_balances",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 7,
+        "name": "compliance_profile",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 8,
+        "name": "kyc_level",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 9,
+        "name": "sanctions_risk_score",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 10,
+        "name": "minted_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "active",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "3b8d2372690ec34f5c7ff5d8faf4e4c8c88b7c8abbda9e4faee79e02fbc380cc"
+}

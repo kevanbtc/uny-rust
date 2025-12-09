@@ -1,0 +1,43 @@
+# Stage 1: Build the gateway
+FROM rustlang/rust:nightly-slim AS builder
+
+WORKDIR /build
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy gateway source
+RUN mkdir -p gateway/src
+WORKDIR /build/gateway
+COPY docker/gateway-src/Cargo.toml .
+COPY docker/gateway-src/main.rs ./src/
+
+# Build gateway
+RUN cargo build --release
+
+# Stage 2: Runtime
+FROM debian:bookworm-slim
+
+WORKDIR /app
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy binary
+COPY --from=builder /build/gateway/target/release/gateway /app/gateway
+
+# Expose port
+EXPOSE 3030
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:3030/health || exit 1
+
+# Run gateway
+CMD ["/app/gateway"]

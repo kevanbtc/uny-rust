@@ -1,0 +1,247 @@
+/**
+ * UNYKORN INSTITUTIONAL DESIGN TOKENS
+ * The DNA of the sovereign-grade interface
+ * Used across: Explorer, Dashboards, RWA Vaults, Identity System
+ */
+
+:root {
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     COLOR SYSTEM — INSTITUTIONAL DARK
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  /* Background Hierarchy */
+  --color-bg-primary: #0A0A0C;       /* Obsidian — deepest layer */
+  --color-bg-secondary: #121417;     /* Midnight Graphite — cards */
+  --color-bg-tertiary: #1A1D21;      /* Surface — elevated panels */
+  --color-surface: #1A1D21;
+  --color-surface-hover: #222529;
+  
+  /* Border System */
+  --color-border-subtle: #1F2226;
+  --color-border: #2A2D32;
+  --color-border-strong: #3A3E45;
+  
+  /* Sovereign Blue — Primary Accent */
+  --color-accent-primary: #117BFF;   /* Electric Sovereign Blue */
+  --color-accent-primary-hover: #2A8CFF;
+  --color-accent-primary-glow: rgba(17, 123, 255, 0.25);
+  
+  /* Compliance Cyan — Secondary Accent */
+  --color-accent-secondary: #42E8FF;
+  --color-accent-secondary-glow: rgba(66, 232, 255, 0.2);
+  
+  /* Semantic Colors — RWA & Identity */
+  --color-rwa-gold: #CFA859;
+  --color-rwa-gold-glow: rgba(207, 168, 89, 0.2);
+  --color-identity-purple: #7F5BFF;
+  --color-identity-purple-glow: rgba(127, 91, 255, 0.2);
+  --color-ai-green: #00D395;
+  --color-ai-green-glow: rgba(0, 211, 149, 0.2);
+  
+  /* Status Colors */
+  --color-success: #00D395;
+  --color-success-bg: rgba(0, 211, 149, 0.1);
+  --color-warning: #FFB020;
+  --color-warning-bg: rgba(255, 176, 32, 0.1);
+  --color-error: #FF4757;
+  --color-error-bg: rgba(255, 71, 87, 0.1);
+  --color-info: #42E8FF;
+  --color-info-bg: rgba(66, 232, 255, 0.1);
+  
+  /* Text Hierarchy */
+  --color-text-primary: #E4E8F0;     /* High contrast headers */
+  --color-text-secondary: #9BA1B0;   /* Body text */
+  --color-text-muted: #5F646D;       /* Labels, hints */
+  --color-text-inverse: #0A0A0C;     /* Text on light backgrounds */
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     TYPOGRAPHY SYSTEM — INSTITUTIONAL SCALE
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  /* Font Families */
+  --font-family-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  
+  /* Font Sizes */
+  --font-size-h1: 36px;
+  --font-size-h2: 28px;
+  --font-size-h3: 22px;
+  --font-size-h4: 18px;
+  --font-size-body: 16px;
+  --font-size-small: 14px;
+  --font-size-micro: 12px;
+  
+  /* Font Weights */
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  
+  /* Line Heights */
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     SPACING SYSTEM — 8px BASE GRID
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 64px;
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     LAYOUT SYSTEM — INSTITUTIONAL GRID
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  --layout-max-width: 1440px;
+  --layout-gutter: 24px;
+  --layout-nav-height: 64px;
+  --layout-sidebar-width: 280px;
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     MOTION SYSTEM — INSTITUTIONAL ANIMATION
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+  
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-institutional: cubic-bezier(0.16, 1, 0.3, 1);
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     SHADOW SYSTEM — DEPTH & ELEVATION
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.6);
+  
+  /* Glow Effects */
+  --glow-accent: 0 0 24px var(--color-accent-primary-glow);
+  --glow-success: 0 0 20px var(--color-success);
+  --glow-warning: 0 0 20px var(--color-warning);
+  --glow-error: 0 0 20px var(--color-error);
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     BORDER RADIUS — INSTITUTIONAL GEOMETRY
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+  
+  /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     Z-INDEX LAYERS — ELEVATION HIERARCHY
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+  
+  --z-base: 0;
+  --z-elevated: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal: 1000;
+  --z-toast: 2000;
+  --z-tooltip: 3000;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   GLOBAL RESET — INSTITUTIONAL FOUNDATION
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-primary);
+  overflow-x: hidden;
+}
+
+/* Typography Classes */
+.institutional-h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+.institutional-h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+.institutional-h3 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+.institutional-body {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-secondary);
+}
+
+.institutional-small {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+/* Institutional Glow Effect */
+.institutional-glow {
+  position: relative;
+}
+
+.institutional-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-institutional);
+  pointer-events: none;
+}
+
+.institutional-glow:hover::after {
+  opacity: 1;
+}
+
+.institutional-glow-accent::after {
+  box-shadow: var(--glow-accent);
+}
+
+/* Smooth Transitions */
+.institutional-transition {
+  transition: all var(--duration-fast) var(--ease-institutional);
+}

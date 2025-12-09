@@ -1,0 +1,16 @@
+﻿{
+    "rpc_url":  "http://localhost:8545",
+    "deployment_date":  "2025-12-09",
+    "contracts":  {
+                      "IPVaultAddress":  "[To be filled after creation]",
+                      "UnykornIPCertificate":  "[To be filled after deployment]",
+                      "UnykornIPVaultFactory":  "[To be filled after deployment]",
+                      "IPCertificateTokenId":  "[To be filled after minting]"
+                  },
+    "creator":  "Kevan Burns",
+    "chain_id":  1337,
+    "system":  "Unykorn Financial Operating Network",
+    "file_count":  70,
+    "network":  "mainnet",
+    "manifest_hash":  "0x5BE59F4E6ED187C6E9CFA2DB37A71FB867E10B20FC6A3D9FD627ACF88DCD298D"
+}

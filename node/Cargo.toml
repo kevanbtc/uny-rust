@@ -1,0 +1,48 @@
+[package]
+name = "node"
+version = "0.0.1"
+edition = "2021"
+
+[features]
+default = []
+ai-policy = ["policy/ai-policy"]
+
+[dependencies]
+anyhow = { workspace = true }
+automation = { path = "../automation" }
+common = { path = "../common" }
+consensus = { path = "../consensus" }
+ledger = { path = "../ledger" }
+genesis = { path = "../genesis" }
+policy = { path = "../policy" }
+identity = { path = "../system-modules/identity" }
+learncoin = { path = "../system-modules/learncoin" }
+vault = { path = "../system-modules/vault" }
+integration = { path = "../system-modules/integration" }
+rand = { workspace = true }
+rpc = { path = "../rpc" }
+state = { path = "../state" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+vm = { path = "../vm" }
+axum = "0.7"
+serde = { workspace = true }
+serde_json = { workspace = true }
+prometheus = "0.13"
+lazy_static = "1.4"
+reqwest = { version = "0.12", features = ["json"] }
+chrono = { version = "0.4", features = ["serde"] }
+energy = { path = "../system-modules/energy" }
+compliance = { path = "../system-modules/compliance" }
+notary = { path = "../system-modules/notary", features = ["persistence"] }
+ip-registrar = { path = "../system-modules/ip-registrar", features = ["persistence"] }
+credit-ledger = { path = "../system-modules/credit-ledger" }
+openai-integration = { path = "../system-modules/openai-integration" }
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "rust_decimal"] }
+base64 = "0.22"
+rust_decimal = "1.33"
+uss2_identity_object = { path = "../pallets/uss2_identity_object" }
+uss11_vault_account = { path = "../pallets/uss11_vault_account" }
+uuid = { version = "1.6", features = ["v4", "v7", "serde"] }
+hex = "0.4"

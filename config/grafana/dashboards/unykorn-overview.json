@@ -1,0 +1,60 @@
+{
+  "dashboard": {
+    "title": "Unykorn L1 - Chain Overview",
+    "tags": ["unykorn", "l1", "blockchain"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Block Height",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "unykorn_block_height",
+            "legendFormat": "Block Height"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Transaction Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(unykorn_transactions_total[5m])",
+            "legendFormat": "TPS"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Active Identities by Sector",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "unykorn_identities_total",
+            "legendFormat": "{{sector}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+      },
+      {
+        "id": 4,
+        "title": "Tokens Minted by Asset Type",
+        "type": "bargauge",
+        "targets": [
+          {
+            "expr": "unykorn_tokens_minted_total",
+            "legendFormat": "{{asset_type}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+      }
+    ],
+    "refresh": "10s",
+    "schemaVersion": 16,
+    "version": 1
+  }
+}
