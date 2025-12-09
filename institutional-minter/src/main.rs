@@ -209,14 +209,14 @@ impl InstitutionalMinter {
     }
 
     async fn calculate_total_reserves(&self) -> Result<u128> {
-        // Query database for current reserve snapshots
+        // Query collateral_pools for REAL effective collateral (Phase 2 fix)
         use sqlx::types::BigDecimal;
         use std::str::FromStr;
         
         let result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
             r#"
-            SELECT SUM(total_reserves_usd)
-            FROM reserve_snapshots
+            SELECT SUM(effective_value_usd)
+            FROM collateral_pools
             "#
         )
         .fetch_optional(&self.db_pool)
@@ -226,12 +226,14 @@ impl InstitutionalMinter {
             // Convert BigDecimal to f64, then to micro-dollars
             if let Ok(total_str) = total.to_string().parse::<f64>() {
                 if total_str > 0.0 {
+                    info!("📊 Real Collateral from Pools: ${:.2}M", total_str / 1_000_000.0);
                     return Ok((total_str * 1_000_000.0) as u128);
                 }
             }
         }
         
-        // If no reserves in DB, use simulated starting reserves ($5 million)
+        // If no collateral pools in DB, use simulated reserves ($5 million)
+        warn!("⚠️  No collateral_pools found, using fallback reserves");
         Ok(5_000_000_000_000)
     }
 
