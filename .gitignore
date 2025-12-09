@@ -1,4 +1,71 @@
+# Rust
 /target
 **/*.rs.bk
 **/*.log
+Cargo.lock
+
+# Environment
 .env
+.env.*
+
+# Node.js (TLD Demo)
+tld-demo/node_modules/
+tld-demo/dist/
+tld-demo/.next/
+tld-demo/.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+docker-compose.override.yml
+.docker/
+*.log
+
+# Database
+*.db
+*.sqlite
+postgresql-data/
+postgres-data/
+
+# IPFS
+ipfs-data/
+ipfs-mints/
+.ipfs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+*.exe
+*.wasm
+
+# Test coverage
+coverage/
+*.coverage
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# AI Generated
+ai-policy-data/
+blockchain-log.jsonl
+*.qtable
+
+# Secrets
+*.key
+*.pem
+secrets/
+.secrets/
