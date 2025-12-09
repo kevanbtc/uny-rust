@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unykorn Block Explorer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .blocks-section, .txs-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        .block, .tx {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            transition: transform 0.2s;
+        }
+        .block:hover, .tx:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .block-number {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .timestamp {
+            color: #999;
+            font-size: 0.9em;
+        }
+        .tx-hash {
+            font-family: 'Courier New', monospace;
+            color: #764ba2;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        .badge-nft { background: #e3f2fd; color: #1976d2; }
+        .badge-stablecoin { background: #f3e5f5; color: #7b1fa2; }
+        .badge-transfer { background: #e8f5e9; color: #388e3c; }
+        .badge-vault { background: #fff3e0; color: #f57c00; }
+        .live-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #4caf50;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .ipfs-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .ipfs-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🦄 Unykorn Block Explorer</h1>
+            <p style="color: #666; font-size: 1.1em;">
+                <span class="live-indicator"></span>Live Network Status • Chain ID: 8810
+            </p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Latest Block</h3>
+                <div class="value" id="latest-block">12,345</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total Transactions</h3>
+                <div class="value" id="total-txs">8,234</div>
+            </div>
+            <div class="stat-card">
+                <h3>TPS</h3>
+                <div class="value" id="tps">312</div>
+            </div>
+            <div class="stat-card">
+                <h3>NFTs Minted</h3>
+                <div class="value" id="nft-count">1,456</div>
+            </div>
+            <div class="stat-card">
+                <h3>TGUSD Supply</h3>
+                <div class="value" id="tgusd-supply">5.2M</div>
+            </div>
+            <div class="stat-card">
+                <h3>Active Vaults</h3>
+                <div class="value" id="vaults">87</div>
+            </div>
+        </div>
+
+        <div class="blocks-section">
+            <h2>Recent Blocks</h2>
+            <div id="blocks-container">
+                <div class="block">
+                    <div class="block-header">
+                        <div class="block-number">Block #12,345</div>
+                        <div class="timestamp">2 seconds ago</div>
+                    </div>
+                    <div>Hash: <span class="tx-hash">0x9a3f2b7e...c4d8f1a6</span></div>
+                    <div style="margin-top: 8px;">Transactions: 12 • Validator: Node-1</div>
+                </div>
+                <div class="block">
+                    <div class="block-header">
+                        <div class="block-number">Block #12,344</div>
+                        <div class="timestamp">5 seconds ago</div>
+                    </div>
+                    <div>Hash: <span class="tx-hash">0x2c8a5f9b...7e3d2b1c</span></div>
+                    <div style="margin-top: 8px;">Transactions: 8 • Validator: Node-2</div>
+                </div>
+                <div class="block">
+                    <div class="block-header">
+                        <div class="block-number">Block #12,343</div>
+                        <div class="timestamp">8 seconds ago</div>
+                    </div>
+                    <div>Hash: <span class="tx-hash">0x7b4e1c9a...5f8d3a2e</span></div>
+                    <div style="margin-top: 8px;">Transactions: 15 • Validator: Node-3</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="txs-section">
+            <h2>Recent USS Transactions</h2>
+            <div id="txs-container">
+                <div class="tx">
+                    <div class="block-header">
+                        <div>
+                            <span class="badge badge-nft">NFT Mint</span>
+                            <span class="tx-hash">0x3f7a9b2c...d8e5f4a1</span>
+                        </div>
+                        <div class="timestamp">3 seconds ago</div>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        USS-721: Minted NFT #1457 to <strong>0xAlice...3f2a</strong><br>
+                        Metadata: <a href="#" class="ipfs-link">ipfs://QmArtwork456...</a>
+                    </div>
+                </div>
+
+                <div class="tx">
+                    <div class="block-header">
+                        <div>
+                            <span class="badge badge-stablecoin">Stablecoin Mint</span>
+                            <span class="tx-hash">0x8c2d5f3a...b7e9a4c1</span>
+                        </div>
+                        <div class="timestamp">7 seconds ago</div>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        TGUSD: Minted 100,000 to <strong>0xBob...7c8e</strong><br>
+                        Reserve Proof: <a href="#" class="ipfs-link">ipfs://QmReserve789...</a>
+                    </div>
+                </div>
+
+                <div class="tx">
+                    <div class="block-header">
+                        <div>
+                            <span class="badge badge-transfer">Transfer</span>
+                            <span class="tx-hash">0x5a9b3e7c...d2f8a6b4</span>
+                        </div>
+                        <div class="timestamp">12 seconds ago</div>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        USS-1: <strong>0xCharlie...5d3a</strong> → <strong>0xDiana...9f2b</strong><br>
+                        Amount: [CONFIDENTIAL] (ZK Proof Verified ✓)
+                    </div>
+                </div>
+
+                <div class="tx">
+                    <div class="block-header">
+                        <div>
+                            <span class="badge badge-vault">Vault Transaction</span>
+                            <span class="tx-hash">0x9d4f2a7b...c6e3b8d1</span>
+                        </div>
+                        <div class="timestamp">18 seconds ago</div>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        USS-11: Multi-sig executed from <strong>VAULT-CORP-001</strong><br>
+                        Signers: 3/3 (Threshold met) • Amount: 50,000 TGUSD
+                    </div>
+                </div>
+
+                <div class="tx">
+                    <div class="block-header">
+                        <div>
+                            <span class="badge badge-nft">NFT Transfer</span>
+                            <span class="tx-hash">0x2e8c5f3a...b9d7a4c2</span>
+                        </div>
+                        <div class="timestamp">25 seconds ago</div>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        USS-721: NFT #1455 transferred<br>
+                        From: <strong>0xEve...8a3f</strong> → To: <strong>0xFrank...2d7c</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulate live updates
+        let blockNum = 12345;
+        let txCount = 8234;
+
+        setInterval(() => {
+            blockNum++;
+            txCount += Math.floor(Math.random() * 15) + 5;
+            document.getElementById('latest-block').textContent = blockNum.toLocaleString();
+            document.getElementById('total-txs').textContent = txCount.toLocaleString();
+            document.getElementById('tps').textContent = Math.floor(Math.random() * 50) + 280;
+        }, 3000);
+    </script>
+</body>
+</html>
