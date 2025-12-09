@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
+use crate::merkle_tree::MerkleProof;
 
 /// Complete mint proof certificate - institutional grade
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -127,14 +128,7 @@ pub struct ValidatorSignature {
     pub timestamp: DateTime<Utc>,
 }
 
-/// Merkle proof for mint event in global mint tree
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MerkleProof {
-    pub leaf_hash: String,
-    pub proof_path: Vec<String>, // Hashes from leaf to root
-    pub root_hash: String,
-    pub tree_size: u64,
-}
+
 
 impl MintProofCertificate {
     /// Create new mint proof certificate
