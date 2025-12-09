@@ -672,15 +672,15 @@ async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
             mc.cycle,
             mc.amount,
             COALESCE(
-                (rs.total_reserves_usd / NULLIF(SUM(mc2.amount) OVER (), 0)) * 100,
-                150.0
-            ) as collateral_ratio,
+                (SELECT AVG(rs.total_reserves_usd) 
+                 FROM reserve_snapshots rs 
+                 WHERE rs.mint_proof_id = mc.proof_id),
+                mc.amount * 1.5
+            ) / NULLIF(mc.amount, 0) * 100 as collateral_ratio,
             mc.bls_aggregated_signature,
             mc.merkle_root,
             mc.ipfs_cid
         FROM mint_certificates mc
-        LEFT JOIN reserve_snapshots rs ON rs.mint_cycle = mc.cycle
-        LEFT JOIN mint_certificates mc2 ON mc2.cycle <= mc.cycle
         ORDER BY mc.cycle DESC
         LIMIT 1
         "#
