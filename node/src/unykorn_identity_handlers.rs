@@ -379,7 +379,7 @@ pub async fn mint_subdomain_handler(
         transaction_hash: mint_tx_hash,
         compliance_status: ComplianceStatus {
             root_compliant: true,
-            tld_compliant: true,
+            registry_compliant: true,
             jurisdiction_compliant: true,
             kyc_verified: false,
             sanctions_risk,

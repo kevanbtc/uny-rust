@@ -273,7 +273,7 @@ mod tests {
 
         module.register_project(identity_id.clone(), &sector).unwrap();
 
-        let timestamp1 = Utc::now() - Duration::days(10);
+        let timestamp1 = Utc::now() - chrono::Duration::days(10);
         let report1 = MRVReport {
             timestamp: timestamp1,
             tons_co2_sequestered: 100,
