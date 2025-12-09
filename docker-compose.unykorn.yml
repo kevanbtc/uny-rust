@@ -1,0 +1,393 @@
+# Docker Orchestration for Unykorn Sovereign Settlement Infrastructure
+# 
+# This compose file deploys the entire monetary system with:
+# - Multi-node validator cluster
+# - Autonomous SSI-USD minting engine
+# - IPFS proof anchoring
+# - Oracle consensus feeds
+# - MCP AI audit agents
+# - Live explorer dashboard
+# - PostgreSQL state persistence
+
+networks:
+  unykorn-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+
+volumes:
+  postgres-data:
+  ipfs-data:
+  validator-1-data:
+  validator-2-data:
+  validator-3-data:
+  oracle-cache:
+  mcp-agent-logs:
+
+services:
+  # PostgreSQL - State persistence for all modules
+  postgres:
+    image: postgres:16-alpine
+    container_name: unykorn-postgres
+    environment:
+      POSTGRES_DB: unykorn
+      POSTGRES_USER: unykorn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.10
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unykorn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # IPFS Node - Reserve proof anchoring
+  ipfs:
+    image: ipfs/kubo:latest
+    container_name: unykorn-ipfs
+    environment:
+      IPFS_PROFILE: server
+    volumes:
+      - ipfs-data:/data/ipfs
+      - ./ipfs/ssi:/import/ssi:ro
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.20
+    ports:
+      - "5001:5001"  # API
+      - "8080:8080"  # Gateway
+      - "4001:4001"  # Swarm
+    healthcheck:
+      test: ["CMD", "ipfs", "id"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Oracle Engine - Global market data feeds
+  oracle-engine:
+    build:
+      context: .
+      dockerfile: docker/oracle-engine.Dockerfile
+    container_name: unykorn-oracle
+    environment:
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      IPFS_API: http://ipfs:5001
+      ORACLE_ID: oracle-1
+      FEEDS: gold,tbills,sp500,real_estate,forex
+      UPDATE_INTERVAL_SECS: 60
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.30
+    volumes:
+      - oracle-cache:/app/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ipfs:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Validator Node 1 (Primary)
+  validator-1:
+    build:
+      context: .
+      dockerfile: docker/validator.Dockerfile
+    container_name: unykorn-validator-1
+    environment:
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      VALIDATOR_ID: validator-1
+      VALIDATOR_ROLE: primary
+      IPFS_API: http://ipfs:5001
+      ORACLE_ENDPOINT: http://oracle-engine:8080
+      PEER_VALIDATORS: validator-2:9001,validator-3:9001
+      RPC_PORT: 9000
+      P2P_PORT: 9001
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.100
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - validator-1-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      oracle-engine:
+        condition: service_started
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # Validator Node 2
+  validator-2:
+    build:
+      context: .
+      dockerfile: docker/validator.Dockerfile
+    container_name: unykorn-validator-2
+    environment:
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      VALIDATOR_ID: validator-2
+      VALIDATOR_ROLE: secondary
+      IPFS_API: http://ipfs:5001
+      ORACLE_ENDPOINT: http://oracle-engine:8080
+      PEER_VALIDATORS: validator-1:9001,validator-3:9001
+      RPC_PORT: 9000
+      P2P_PORT: 9001
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.101
+    ports:
+      - "9010:9000"
+      - "9011:9001"
+    volumes:
+      - validator-2-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      validator-1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Validator Node 3
+  validator-3:
+    build:
+      context: .
+      dockerfile: docker/validator.Dockerfile
+    container_name: unykorn-validator-3
+    environment:
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      VALIDATOR_ID: validator-3
+      VALIDATOR_ROLE: secondary
+      IPFS_API: http://ipfs:5001
+      ORACLE_ENDPOINT: http://oracle-engine:8080
+      PEER_VALIDATORS: validator-1:9001,validator-2:9001
+      RPC_PORT: 9000
+      P2P_PORT: 9001
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.102
+    ports:
+      - "9020:9000"
+      - "9021:9001"
+    volumes:
+      - validator-3-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      validator-1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Autonomous SSI-USD Minting Engine
+  mint-engine:
+    build:
+      context: .
+      dockerfile: docker/mint-engine.Dockerfile
+    container_name: unykorn-mint-engine
+    environment:
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      IPFS_API: http://ipfs:5001
+      ORACLE_ENDPOINT: http://oracle-engine:8080
+      VALIDATOR_RPC: http://validator-1:9000
+      MINT_AUTHORITY: sra://institutions/unykorn-treasury
+      MIN_COLLATERAL_RATIO: 1.10
+      MINT_CYCLE_INTERVAL_SECS: 10
+      MAX_MINT_PER_CYCLE: 100000000000
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.40
+    depends_on:
+      validator-1:
+        condition: service_healthy
+      oracle-engine:
+        condition: service_started
+      ipfs:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  # Proof-of-Work Dashboard
+  pow-dashboard:
+    build:
+      context: .
+      dockerfile: docker/dashboard.Dockerfile
+    container_name: unykorn-dashboard
+    environment:
+      MINT_ENGINE_API: http://mint-engine:8080
+      VALIDATOR_RPC: http://validator-1:9000
+      IPFS_GATEWAY: http://ipfs:8080
+      ORACLE_API: http://oracle-engine:8080
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.50
+    ports:
+      - "3003:3003"
+    depends_on:
+      mint-engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Block Explorer
+  explorer:
+    build:
+      context: .
+      dockerfile: docker/explorer.Dockerfile
+    container_name: unykorn-explorer
+    environment:
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      VALIDATOR_RPC: http://validator-1:9000
+      IPFS_GATEWAY: http://ipfs:8080
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.60
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      validator-1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # MCP AI Audit Agent - Reserve Verification
+  mcp-audit-reserves:
+    build:
+      context: .
+      dockerfile: docker/mcp-agent.Dockerfile
+    container_name: unykorn-mcp-audit-reserves
+    environment:
+      MCP_AGENT_TYPE: reserve_auditor
+      VALIDATOR_RPC: http://validator-1:9000
+      IPFS_API: http://ipfs:5001
+      ORACLE_API: http://oracle-engine:8080
+      AUDIT_INTERVAL_SECS: 300
+      ALERT_THRESHOLD_RATIO: 1.05
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.70
+    volumes:
+      - mcp-agent-logs:/app/logs
+    depends_on:
+      validator-1:
+        condition: service_healthy
+      mint-engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # MCP AI Audit Agent - Compliance Scanner
+  mcp-audit-compliance:
+    build:
+      context: .
+      dockerfile: docker/mcp-agent.Dockerfile
+    container_name: unykorn-mcp-audit-compliance
+    environment:
+      MCP_AGENT_TYPE: compliance_scanner
+      VALIDATOR_RPC: http://validator-1:9000
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      COMPLIANCE_STANDARDS: FATF,Basel-III,MiCA
+      SCAN_INTERVAL_SECS: 600
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.71
+    volumes:
+      - mcp-agent-logs:/app/logs
+    depends_on:
+      validator-1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # MCP AI Audit Agent - Stress Tester
+  mcp-stress-tester:
+    build:
+      context: .
+      dockerfile: docker/mcp-agent.Dockerfile
+    container_name: unykorn-mcp-stress-test
+    environment:
+      MCP_AGENT_TYPE: stress_tester
+      VALIDATOR_RPC: http://validator-1:9000
+      MINT_ENGINE_API: http://mint-engine:8080
+      TEST_SCENARIOS: mint_flood,burn_cascade,oracle_failure,validator_partition
+      RUN_INTERVAL_SECS: 3600
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.72
+    volumes:
+      - mcp-agent-logs:/app/logs
+    depends_on:
+      validator-1:
+        condition: service_healthy
+      mint-engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # MCP AI Audit Agent - Fraud Detection
+  mcp-fraud-detector:
+    build:
+      context: .
+      dockerfile: docker/mcp-agent.Dockerfile
+    container_name: unykorn-mcp-fraud-detect
+    environment:
+      MCP_AGENT_TYPE: fraud_detector
+      DATABASE_URL: postgresql://unykorn:${POSTGRES_PASSWORD:-dev_password}@postgres:5432/unykorn
+      VALIDATOR_RPC: http://validator-1:9000
+      ANOMALY_THRESHOLD: 3.0
+      SCAN_INTERVAL_SECS: 120
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.73
+    volumes:
+      - mcp-agent-logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      validator-1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Prometheus - Metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: unykorn-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.80
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  # Grafana - Metrics visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: unykorn-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_INSTALL_PLUGINS: grafana-clock-panel
+    networks:
+      unykorn-net:
+        ipv4_address: 172.25.0.81
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
