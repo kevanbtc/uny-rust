@@ -16,6 +16,7 @@ members = [
     "citizen-onboarding",
     "tld-engine",
     "proof-of-work-dashboard",
+    "institutional-minter",
     "system-modules/treasury",
     "system-modules/identity",
     "system-modules/vaults",
