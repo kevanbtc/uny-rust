@@ -1,0 +1,74 @@
+{
+  "instrument": "SSI-USD",
+  "full_name": "Sovereign Settlement Instrument - US Dollar",
+  "standard": "USS-ST1",
+  "sra_registry_id": "sra://financial/settlement/ssi-usd",
+  "nre_namespace": "ssi-usd.financial.unykorn",
+  
+  "mint_authority": {
+    "primary": "sra://institutions/unykorn-treasury",
+    "authorized_entities": [
+      "sra://institutions/unykorn-treasury",
+      "sra://compliance/reserve-manager"
+    ]
+  },
+  
+  "initial_supply": "0",
+  "minimum_collateralization_ratio": 1.10,
+  
+  "reserve_mechanism": {
+    "type": "hybrid",
+    "on_chain": {
+      "uss_vault_collateral": true,
+      "vault_standard": "USS-11",
+      "multi_sig_required": true
+    },
+    "off_chain": {
+      "bank_deposits": true,
+      "treasury_bills": true,
+      "physical_gold": true,
+      "real_estate": false
+    },
+    "oracle_consensus": {
+      "minimum_oracles": 2,
+      "oracle_types": ["chainlink", "internal_validator", "sra_notary"],
+      "consensus_threshold": "simple_majority"
+    }
+  },
+  
+  "zk_privacy": {
+    "enabled": true,
+    "circuit": "zkp_core::solvency_circuit",
+    "proof_type": "groth16_bls12_381",
+    "hide_reserve_composition": true,
+    "public_collateralization_ratio": true
+  },
+  
+  "compliance": {
+    "kyc_required": true,
+    "sanctions_screening": true,
+    "jurisdiction_checks": true,
+    "fatf_compliant": true,
+    "basel_aligned": true
+  },
+  
+  "ipfs_structure": {
+    "root_cid": "to_be_generated_on_first_mint",
+    "metadata_template": "/ipfs/ssi/ssi_metadata_template.json",
+    "attestation_template": "/ipfs/ssi/ssi_attestation_template.json",
+    "registry_record_template": "/ipfs/ssi/ssi_registry_record_template.json",
+    "event_log_template": "/ipfs/ssi/ssi_event_log_template.json"
+  },
+  
+  "integration": {
+    "uss_standards": ["USS-1", "USS-2", "USS-11", "USS-20", "USS-21", "USS-30"],
+    "sra_registered": true,
+    "nre_routable": true,
+    "explorer_enabled": true,
+    "validator_consensus_required": true
+  },
+  
+  "genesis_timestamp": "2025-12-09T00:00:00Z",
+  "network": "unykorn_mainnet",
+  "version": "1.0.0"
+}

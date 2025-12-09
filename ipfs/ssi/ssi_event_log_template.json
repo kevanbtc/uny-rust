@@ -1,0 +1,86 @@
+{
+  "event_log_type": "SSI-USD Operations",
+  "instrument": "SSI-USD",
+  "standard": "USS-ST1",
+  "log_period": {
+    "start_timestamp": "{{START_TIMESTAMP}}",
+    "end_timestamp": "{{END_TIMESTAMP}}",
+    "block_range": {
+      "from_block": "{{START_BLOCK}}",
+      "to_block": "{{END_BLOCK}}"
+    }
+  },
+  
+  "events": [
+    {
+      "event_id": "{{EVENT_ID_1}}",
+      "event_type": "Minted",
+      "timestamp": "{{TIMESTAMP_1}}",
+      "block_height": "{{BLOCK_HEIGHT_1}}",
+      "details": {
+        "recipient": "{{RECIPIENT_1}}",
+        "amount": "{{AMOUNT_1}}",
+        "authorization": "{{AUTH_1}}",
+        "reserve_proof": "{{RESERVE_PROOF_CID_1}}"
+      }
+    },
+    {
+      "event_id": "{{EVENT_ID_2}}",
+      "event_type": "Burned",
+      "timestamp": "{{TIMESTAMP_2}}",
+      "block_height": "{{BLOCK_HEIGHT_2}}",
+      "details": {
+        "holder": "{{HOLDER_2}}",
+        "amount": "{{AMOUNT_2}}",
+        "redemption_proof": "{{REDEMPTION_PROOF_CID_2}}"
+      }
+    },
+    {
+      "event_id": "{{EVENT_ID_3}}",
+      "event_type": "ReserveAttestationUpdated",
+      "timestamp": "{{TIMESTAMP_3}}",
+      "block_height": "{{BLOCK_HEIGHT_3}}",
+      "details": {
+        "new_reserves_usd": "{{NEW_RESERVES}}",
+        "collateralization_ratio": "{{NEW_RATIO}}",
+        "attestation_ipfs": "{{ATTESTATION_CID_3}}"
+      }
+    },
+    {
+      "event_id": "{{EVENT_ID_4}}",
+      "event_type": "OracleConsensusReached",
+      "timestamp": "{{TIMESTAMP_4}}",
+      "block_height": "{{BLOCK_HEIGHT_4}}",
+      "details": {
+        "reserve_value_usd": "{{ORACLE_VALUE}}",
+        "participating_oracles": ["{{ORACLE_1}}", "{{ORACLE_2}}", "{{ORACLE_3}}"],
+        "consensus_timestamp": "{{CONSENSUS_TIMESTAMP}}"
+      }
+    }
+  ],
+  
+  "summary": {
+    "total_events": "{{TOTAL_EVENTS}}",
+    "total_minted": "{{TOTAL_MINTED}}",
+    "total_burned": "{{TOTAL_BURNED}}",
+    "net_issuance": "{{NET_ISSUANCE}}",
+    "ending_supply": "{{ENDING_SUPPLY}}",
+    "ending_reserves_usd": "{{ENDING_RESERVES}}",
+    "ending_collateralization_ratio": "{{ENDING_RATIO}}"
+  },
+  
+  "compliance_checks": {
+    "total_kyc_verifications": "{{KYC_COUNT}}",
+    "total_sanctions_screenings": "{{SANCTIONS_COUNT}}",
+    "compliance_failures": "{{FAILURE_COUNT}}",
+    "compliance_rate_percent": "{{COMPLIANCE_RATE}}"
+  },
+  
+  "ipfs_metadata": {
+    "log_cid": "{{EVENT_LOG_CID}}",
+    "previous_log_cid": "{{PREVIOUS_LOG_CID}}",
+    "log_sequence": "{{SEQUENCE_NUMBER}}",
+    "schema_version": "1.0.0",
+    "created_at": "{{TIMESTAMP}}"
+  }
+}

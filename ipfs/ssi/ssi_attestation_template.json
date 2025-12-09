@@ -1,0 +1,100 @@
+{
+  "attestation_type": "Reserve Solvency Proof",
+  "instrument": "SSI-USD",
+  "standard": "USS-ST1",
+  "attestation_timestamp": "{{TIMESTAMP}}",
+  
+  "reserves": {
+    "total_usd": "{{TOTAL_RESERVES_USD}}",
+    "breakdown": [
+      {
+        "type": "on_chain_vault",
+        "vault_id": "{{VAULT_ID}}",
+        "collateral_usd": "{{VAULT_COLLATERAL}}",
+        "assets": [
+          {
+            "asset_type": "{{ASSET_TYPE}}",
+            "amount": "{{ASSET_AMOUNT}}",
+            "value_usd": "{{ASSET_VALUE}}"
+          }
+        ]
+      },
+      {
+        "type": "bank_deposit",
+        "institution": "{{BANK_NAME}}",
+        "account_last_4": "{{ACCOUNT_LAST_4}}",
+        "amount_usd": "{{BANK_AMOUNT}}",
+        "attestation_document": "{{BANK_ATTESTATION_IPFS}}"
+      },
+      {
+        "type": "treasury_bills",
+        "cusip": "{{CUSIP}}",
+        "custodian": "{{CUSTODIAN_NAME}}",
+        "market_value_usd": "{{TBILL_VALUE}}",
+        "custody_receipt": "{{CUSTODY_IPFS}}"
+      }
+    ]
+  },
+  
+  "oracle_consensus": {
+    "participating_oracles": [
+      {
+        "oracle_id": "{{ORACLE_1_ID}}",
+        "oracle_type": "chainlink",
+        "verified_value_usd": "{{ORACLE_1_VALUE}}",
+        "signature": "{{ORACLE_1_SIG}}",
+        "timestamp": "{{ORACLE_1_TIMESTAMP}}"
+      },
+      {
+        "oracle_id": "{{ORACLE_2_ID}}",
+        "oracle_type": "internal_validator",
+        "verified_value_usd": "{{ORACLE_2_VALUE}}",
+        "signature": "{{ORACLE_2_SIG}}",
+        "timestamp": "{{ORACLE_2_TIMESTAMP}}"
+      },
+      {
+        "oracle_id": "{{ORACLE_3_ID}}",
+        "oracle_type": "sra_notary",
+        "verified_value_usd": "{{ORACLE_3_VALUE}}",
+        "signature": "{{ORACLE_3_SIG}}",
+        "timestamp": "{{ORACLE_3_TIMESTAMP}}"
+      }
+    ],
+    "consensus_reached": true,
+    "consensus_value_usd": "{{CONSENSUS_VALUE}}",
+    "variance_percent": "{{VARIANCE}}"
+  },
+  
+  "collateralization": {
+    "circulating_supply": "{{CIRCULATING_SUPPLY}}",
+    "reserve_total_usd": "{{TOTAL_RESERVES_USD}}",
+    "collateralization_ratio": "{{COLLATERAL_RATIO}}",
+    "minimum_required": 1.10,
+    "excess_collateral_usd": "{{EXCESS_COLLATERAL}}"
+  },
+  
+  "zk_proof": {
+    "proof_type": "groth16_bls12_381",
+    "circuit": "solvency_proof",
+    "proof_data": "{{ZK_PROOF_HEX}}",
+    "public_inputs": [
+      "{{CIRCULATING_SUPPLY}}",
+      "{{COLLATERALIZATION_RATIO_ENCODED}}"
+    ],
+    "privacy_preserving": true,
+    "reserve_composition_hidden": true
+  },
+  
+  "audit_trail": {
+    "previous_attestation_cid": "{{PREVIOUS_ATTESTATION_CID}}",
+    "attestation_sequence": "{{SEQUENCE_NUMBER}}",
+    "auditor": "{{AUDITOR_ENTITY}}",
+    "audit_timestamp": "{{AUDIT_TIMESTAMP}}"
+  },
+  
+  "ipfs_metadata": {
+    "cid": "{{ATTESTATION_CID}}",
+    "schema_version": "1.0.0",
+    "created_at": "{{TIMESTAMP}}"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "sra_record_type": "sovereign_settlement_instrument",
+  "registry_id": "sra://financial/settlement/ssi-usd",
+  "nre_namespace": "ssi-usd.financial.unykorn",
+  
+  "instrument_details": {
+    "name": "Sovereign Settlement Instrument - US Dollar",
+    "ticker": "SSI-USD",
+    "standard": "USS-ST1",
+    "asset_class": "settlement_instrument",
+    "jurisdiction": "multi_jurisdictional",
+    "regulatory_framework": ["FATF", "Basel_III", "MiCA"]
+  },
+  
+  "issuer": {
+    "entity_name": "{{ISSUER_NAME}}",
+    "sra_registry_id": "{{ISSUER_SRA_ID}}",
+    "entity_type": "institutional_treasury",
+    "compliance_status": "verified",
+    "licenses": [
+      {
+        "license_type": "{{LICENSE_TYPE}}",
+        "jurisdiction": "{{JURISDICTION}}",
+        "license_number": "{{LICENSE_NUMBER}}",
+        "expiry": "{{EXPIRY_DATE}}"
+      }
+    ]
+  },
+  
+  "reserve_mechanism": {
+    "type": "hybrid",
+    "collateralization_requirement": 1.10,
+    "on_chain_transparency": true,
+    "zk_privacy_enabled": true,
+    "multi_oracle_verification": true
+  },
+  
+  "governance": {
+    "mint_authorities": [
+      "{{AUTHORITY_1}}",
+      "{{AUTHORITY_2}}"
+    ],
+    "multi_sig_threshold": "2_of_3",
+    "validator_consensus_required": true,
+    "emergency_pause_authority": "{{PAUSE_AUTHORITY}}"
+  },
+  
+  "integration_points": {
+    "uss_standards": ["USS-1", "USS-2", "USS-11", "USS-20", "USS-21", "USS-30"],
+    "sra_registered": true,
+    "nre_routable": true,
+    "explorer_visible": true,
+    "api_endpoint": "{{API_ENDPOINT}}"
+  },
+  
+  "audit_and_compliance": {
+    "last_audit_date": "{{LAST_AUDIT_DATE}}",
+    "audit_firm": "{{AUDIT_FIRM}}",
+    "audit_report_ipfs": "{{AUDIT_REPORT_CID}}",
+    "reserve_attestation_frequency": "monthly",
+    "next_attestation_due": "{{NEXT_ATTESTATION_DATE}}"
+  },
+  
+  "registry_metadata": {
+    "created_at": "{{CREATED_TIMESTAMP}}",
+    "last_updated": "{{UPDATED_TIMESTAMP}}",
+    "registry_version": "1.0.0",
+    "ipfs_cid": "{{REGISTRY_RECORD_CID}}"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "instrument": "SSI-USD",
+  "standard": "USS-ST1",
+  "mint_event": {
+    "event_id": "{{EVENT_ID}}",
+    "event_type": "Minted",
+    "timestamp": "{{TIMESTAMP}}",
+    "block_height": "{{BLOCK_HEIGHT}}"
+  },
+  "issuance": {
+    "recipient": "{{RECIPIENT_ADDRESS}}",
+    "amount": "{{AMOUNT}}",
+    "denomination": "USD",
+    "precision": 6
+  },
+  "authorization": {
+    "issuer_entity": "{{ISSUER_SRA_ID}}",
+    "sra_registered": true,
+    "compliance_verified": true,
+    "vault_authorization": "{{VAULT_ID}}",
+    "signatures": [
+      {
+        "signer": "{{SIGNER_1}}",
+        "signature": "{{SIGNATURE_1}}",
+        "role": "primary_mint_authority"
+      },
+      {
+        "signer": "{{SIGNER_2}}",
+        "signature": "{{SIGNATURE_2}}",
+        "role": "compliance_officer"
+      }
+    ]
+  },
+  "reserve_proof": {
+    "ipfs_cid": "{{RESERVE_PROOF_CID}}",
+    "total_reserves_usd": "{{TOTAL_RESERVES}}",
+    "collateralization_ratio": "{{COLLATERAL_RATIO}}",
+    "proof_timestamp": "{{PROOF_TIMESTAMP}}"
+  },
+  "compliance": {
+    "kyc_verified": true,
+    "sanctions_cleared": true,
+    "jurisdiction": "{{JURISDICTION}}",
+    "fatf_compliant": true
+  },
+  "ipfs_metadata": {
+    "cid": "{{METADATA_CID}}",
+    "created_at": "{{TIMESTAMP}}",
+    "schema_version": "1.0.0"
+  }
+}
