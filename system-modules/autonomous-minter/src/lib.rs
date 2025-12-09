@@ -275,9 +275,9 @@ impl AutonomousMinter {
         // Mint in 100k increments
         let mint_amount = std::cmp::min(available_to_mint, 100_000_000_000); // $100k
 
-        // 4. Generate mint proof
+        // 4. Generate institutional mint proof
         let mint_proof = if mint_amount > 0 {
-            self.generate_mint_proof(mint_amount, block_height)?
+            self.generate_mint_proof(mint_amount, block_height).await?
         } else {
             return Err("No available capacity to mint".to_string());
         };
