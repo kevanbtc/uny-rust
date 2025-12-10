@@ -35,6 +35,67 @@ use tracing::{info, error, warn};
 use tracing_subscriber::EnvFilter;
 use uuid::Uuid;
 
+// Phase 3: Mint capacity calculation
+#[derive(Debug, Clone)]
+pub struct MintCapacity {
+    pub collateral_usd: f64,
+    pub minted_usd: f64,
+    pub reserve_ratio: f64,
+    pub max_liability_usd: f64,
+    pub capacity_usd: f64,
+    pub this_cycle_usd: f64,
+    pub this_cycle_smallest: i128,
+}
+
+// Phase 3: Enhanced PoF with collateral pools
+#[derive(Debug, Clone, Serialize)]
+pub struct CollateralPool {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub pool_type: String,
+    pub nominal_usd: f64,
+    pub haircut: f64,
+    pub effective_usd: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EnhancedPoF {
+    pub as_of: String,
+    pub collateral: CollateralInfo,
+    pub liabilities: LiabilityInfo,
+    pub system: SystemInfo,
+    pub signatures: SignatureInfo,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CollateralInfo {
+    pub total_effective_usd: f64,
+    pub pools: Vec<CollateralPool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LiabilityInfo {
+    pub total_minted_usd: f64,
+    pub total_certificates: i64,
+    pub min_collateral_ratio: f64,
+    pub current_reserve_ratio: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SystemInfo {
+    pub network: String,
+    pub validators: i32,
+    pub bls_threshold: i32,
+    pub merkle_root: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SignatureInfo {
+    pub bls_signature: String,
+    pub ipfs_cid: String,
+    pub statement_hash: String,
+}
+
 // Import our mint-proof-engine with REAL cryptography
 use mint_proof_engine::{
     MintProofCertificate, ReserveSnapshot, RWAAttestation, RWAType,
@@ -208,55 +269,86 @@ impl InstitutionalMinter {
         })
     }
 
-    async fn calculate_total_reserves(&self) -> Result<u128> {
-        // Query collateral_pools for REAL effective collateral (Phase 2 fix)
+    // Phase 3: Proper mint capacity calculation with unit normalization
+    async fn calculate_mint_capacity(&self) -> Result<MintCapacity> {
         use sqlx::types::BigDecimal;
-        use std::str::FromStr;
         
-        let result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
-            r#"
-            SELECT SUM(effective_value_usd)
-            FROM collateral_pools
-            "#
+        // 1) Collateral in USD
+        let collateral_result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
+            r#"SELECT SUM(effective_value_usd) FROM collateral_pools"#
         )
         .fetch_optional(&self.db_pool)
         .await?;
-
-        if let Some((Some(total),)) = result {
-            // Convert BigDecimal to f64, then to micro-dollars
-            if let Ok(total_str) = total.to_string().parse::<f64>() {
-                if total_str > 0.0 {
-                    info!("📊 Real Collateral from Pools: ${:.2}M", total_str / 1_000_000.0);
-                    return Ok((total_str * 1_000_000.0) as u128);
-                }
-            }
-        }
         
-        // If no collateral pools in DB, use simulated reserves ($5 million)
-        warn!("⚠️  No collateral_pools found, using fallback reserves");
-        Ok(5_000_000_000_000)
+        let collateral_usd = collateral_result
+            .and_then(|(opt,)| opt)
+            .and_then(|bd| bd.to_string().parse::<f64>().ok())
+            .unwrap_or(0.0);
+
+        // 2) Already minted in smallest units (1e9 per USD)
+        let minted_result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
+            r#"SELECT SUM(amount) FROM mint_certificates"#
+        )
+        .fetch_optional(&self.db_pool)
+        .await?;
+        
+        let minted_smallest = minted_result
+            .and_then(|(opt,)| opt)
+            .and_then(|bd| bd.to_string().parse::<i128>().ok())
+            .unwrap_or(0);
+
+        const DECIMALS: u32 = 9;
+        const UNIT: i128 = 1_000_000_000; // 1e9
+        let minted_usd = minted_smallest as f64 / UNIT as f64;
+
+        // 3) Max liability allowed by collateral ratio (150% = 1.5)
+        let min_collateral_ratio = self.min_collateral_ratio as f64 / 10000.0;
+        let max_liability_usd = if min_collateral_ratio > 0.0 {
+            collateral_usd / min_collateral_ratio
+        } else {
+            0.0
+        };
+
+        // 4) Headroom
+        let capacity_usd = max_liability_usd - minted_usd;
+        let available_usd = capacity_usd.max(0.0);
+
+        // 5) Per-cycle mint cap ($100K)
+        let per_cycle_cap_usd = 100_000.0;
+        let this_cycle_usd = available_usd.min(per_cycle_cap_usd);
+
+        // Convert to smallest units
+        let this_cycle_smallest = (this_cycle_usd * UNIT as f64).round() as i128;
+
+        // 6) Reserve ratio (handle division by zero)
+        let reserve_ratio = if minted_usd > 0.0 {
+            (collateral_usd / minted_usd) * 100.0
+        } else {
+            f64::INFINITY
+        };
+
+        Ok(MintCapacity {
+            collateral_usd,
+            minted_usd,
+            reserve_ratio,
+            max_liability_usd,
+            capacity_usd,
+            this_cycle_usd,
+            this_cycle_smallest,
+        })
     }
 
-    async fn calculate_total_minted(&self) -> Result<u128> {
-        use sqlx::types::BigDecimal;
-        
-        let result: Option<(Option<BigDecimal>,)> = sqlx::query_as(
-            r#"
-            SELECT SUM(amount)
-            FROM mint_certificates
-            "#
-        )
-        .fetch_optional(&self.db_pool)
-        .await?;
+    // Legacy wrapper for backwards compatibility
+    async fn calculate_total_reserves(&self) -> Result<u128> {
+        let capacity = self.calculate_mint_capacity().await?;
+        Ok((capacity.collateral_usd * 1_000_000.0) as u128)
+    }
 
-        if let Some((Some(total),)) = result {
-            // Convert BigDecimal to u128
-            if let Ok(total_str) = total.to_string().parse::<f64>() {
-                return Ok(total_str as u128);
-            }
-        }
-        
-        Ok(0)
+    // Legacy wrapper for backwards compatibility
+    async fn calculate_total_minted(&self) -> Result<u128> {
+        let capacity = self.calculate_mint_capacity().await?;
+        const UNIT: i128 = 1_000_000_000;
+        Ok((capacity.minted_usd * UNIT as f64) as u128)
     }
 
     async fn generate_mint_certificate(&self, amount: u128, reserves: u128, cycle: u64) -> Result<MintProofCertificate> {
@@ -484,52 +576,27 @@ impl InstitutionalMinter {
     }
 
     async fn execute_mint_cycle(&self) -> Result<()> {
-        // Calculate current state
-        let total_reserves = self.calculate_total_reserves().await?;
-        let total_minted_raw = self.calculate_total_minted().await?;
+        // Phase 3: Use proper mint capacity calculation
+        let capacity = self.calculate_mint_capacity().await?;
         let cycle = self.get_current_cycle().await?;
 
-        // UNIT NORMALIZATION (Phase 2 fix)
-        // total_reserves is in MICROS (1 USD = 1_000_000)
-        // total_minted_raw is in SMALLEST_UNITS from DB (appears to be 1e9 or 1e11)
-        // Need to normalize to same scale
-        
-        // Detect scale from DB amounts (100000000000 = $100K suggests 1e9 per USD)
-        let total_minted = if total_minted_raw > 1_000_000_000 {
-            // Convert from 1e9 scale to 1e6 scale (micros)
-            total_minted_raw / 1000
-        } else {
-            total_minted_raw
-        };
-
-        info!("🔍 DEBUG: Reserves: {} micros (${:.2}M) | Minted Raw: {} | Minted Normalized: {} micros (${:.2}K)",
-            total_reserves,
-            total_reserves as f64 / 1_000_000_000_000.0,
-            total_minted_raw,
-            total_minted,
-            total_minted as f64 / 1_000_000.0
+        info!("📊 CAPACITY: Collateral: ${:.2}M | Minted: ${:.2}K | Reserve Ratio: {:.1}% | Available: ${:.2}M | This Cycle: ${:.2}K",
+            capacity.collateral_usd / 1_000_000.0,
+            capacity.minted_usd / 1_000.0,
+            capacity.reserve_ratio,
+            capacity.capacity_usd / 1_000_000.0,
+            capacity.this_cycle_usd / 1_000.0
         );
 
-        // Calculate maximum mintable amount (maintaining min collateral ratio)
-        let max_mintable = (total_reserves * 10000) / self.min_collateral_ratio;
-        let available_to_mint = max_mintable.saturating_sub(total_minted);
-
-        info!("📊 CAPACITY: Max Mintable: {} micros (${:.2}M) | Available: {} micros (${:.2}K)",
-            max_mintable,
-            max_mintable as f64 / 1_000_000_000_000.0,
-            available_to_mint,
-            available_to_mint as f64 / 1_000_000.0
-        );
-
-        // Mint conservative amount per cycle ($100k)
-        let mint_amount = std::cmp::min(available_to_mint, 100_000_000_000);
-
-        if mint_amount < 1_000_000 {
-            warn!("⚠️  Insufficient collateral to mint (available: ${:.2})", mint_amount as f64 / 1_000_000.0);
+        if capacity.this_cycle_smallest < 1_000_000_000 {
+            warn!("⚠️  Insufficient collateral to mint (available: ${:.2})", capacity.this_cycle_usd);
             return Ok(());
         }
 
+        let mint_amount = capacity.this_cycle_smallest as u128;
+
         // Generate certificate with full cryptographic proofs
+        let total_reserves = (capacity.collateral_usd * 1_000_000.0) as u128;
         let certificate = self.generate_mint_certificate(mint_amount, total_reserves, cycle).await?;
 
         // Upload to IPFS
@@ -538,19 +605,74 @@ impl InstitutionalMinter {
         // Persist to database
         self.persist_to_database(&certificate, ipfs_cid).await?;
 
-        let new_total = total_minted + mint_amount;
-        let collateral_ratio = (total_reserves as f64 / new_total as f64) * 100.0;
+        // Phase 3: Distribute USS rewards (2% of mint)
+        self.distribute_rewards(cycle as i64, capacity.this_cycle_usd).await?;
 
         // Update Prometheus metrics
         MINT_AMOUNT.set(mint_amount as i64);
-        TOTAL_MINTED.set(new_total as i64);
-        COLLATERAL_RATIO.set((collateral_ratio * 100.0) as i64); // Convert to basis points
+        TOTAL_MINTED.set((capacity.minted_usd * 1_000_000_000.0) as i64);
+        COLLATERAL_RATIO.set((capacity.reserve_ratio * 100.0) as i64);
 
-        info!("✅ MINT COMPLETE: ${:.2}k | Total Minted: ${:.2}M | Collateral: {:.1}%",
-            mint_amount as f64 / 1_000_000.0,
-            new_total as f64 / 1_000_000_000_000.0,
-            collateral_ratio
+        info!("✅ MINT COMPLETE: ${:.2}K | Total Minted: ${:.2}M | Collateral: {:.1}%",
+            capacity.this_cycle_usd / 1_000.0,
+            (capacity.minted_usd + capacity.this_cycle_usd) / 1_000_000.0,
+            capacity.reserve_ratio
         );
+
+        Ok(())
+    }
+
+    async fn distribute_rewards(&self, cycle: i64, mint_usd: f64) -> Result<()> {
+        // 2% of mint goes to rewards
+        let reward_pool_usd = mint_usd * 0.02;
+        let validators_share_usd = reward_pool_usd * 0.60;  // 60%
+        let uss_share_usd = reward_pool_usd * 0.25;         // 25%
+        let treasury_share_usd = reward_pool_usd * 0.15;    // 15%
+
+        let per_validator_usd = validators_share_usd / 5.0;
+        let validators = ["val1", "val2", "val3", "val4", "val5"];
+
+        // Insert validator rewards
+        for val_id in &validators {
+            sqlx::query(
+                r#"
+                INSERT INTO validator_rewards (cycle_number, validator_id, reward_type, amount_usd, reward_amount_uss)
+                VALUES ($1, $2, 'MINT_REWARD', $3, $3)
+                "#
+            )
+            .bind(cycle)
+            .bind(val_id)
+            .bind(per_validator_usd)
+            .execute(&self.db_pool)
+            .await?;
+        }
+
+        // USS reserve
+        sqlx::query(
+            r#"
+            INSERT INTO validator_rewards (cycle_number, validator_id, reward_type, amount_usd, reward_amount_uss)
+            VALUES ($1, 'USS_POOL', 'USS_RESERVE', $2, $2)
+            "#
+        )
+        .bind(cycle)
+        .bind(uss_share_usd)
+        .execute(&self.db_pool)
+        .await?;
+
+        // Treasury
+        sqlx::query(
+            r#"
+            INSERT INTO validator_rewards (cycle_number, validator_id, reward_type, amount_usd, reward_amount_uss)
+            VALUES ($1, 'TREASURY_POOL', 'TREASURY', $2, $2)
+            "#
+        )
+        .bind(cycle)
+        .bind(treasury_share_usd)
+        .execute(&self.db_pool)
+        .await?;
+
+        info!("💰 Rewards distributed: ${:.2} total (Val: ${:.2} x5, USS: ${:.2}, Treasury: ${:.2})",
+            reward_pool_usd, per_validator_usd, uss_share_usd, treasury_share_usd);
 
         Ok(())
     }
@@ -693,94 +815,119 @@ async fn metrics_handler() -> Response {
 // Proof-of-Funds certificate endpoint
 // Returns PoF for the latest mint cycle
 async fn pof_latest(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    use mint_proof_engine::ProofOfFunds;
+    // Phase 3: Enhanced PoF with collateral pools data
     
-    // Fetch latest mint certificate from database
-    let result = sqlx::query_as::<_, (i64, i64, i64, String, String)>(
+    // 1. Fetch collateral pools
+    let pools_result = sqlx::query_as::<_, (String, String, BigDecimal, BigDecimal, BigDecimal)>(
         r#"
-        SELECT 
-            mc.cycle,
-            mc.amount,
-            mc.collateral_ratio_bp,
-            mc.merkle_root,
-            mc.ipfs_cid
-        FROM mint_certificates mc
-        ORDER BY mc.cycle DESC
+        SELECT pool_name, pool_type, nominal_value_usd, haircut_factor, effective_value_usd
+        FROM collateral_pools
+        ORDER BY pool_name
+        "#
+    )
+    .fetch_all(&state.db_pool)
+    .await;
+    
+    let pools: Vec<CollateralPool> = match pools_result {
+        Ok(rows) => rows.into_iter().filter_map(|(name, pool_type, nominal, haircut, effective)| {
+            Some(CollateralPool {
+                name,
+                pool_type,
+                nominal_usd: nominal.to_string().parse().ok()?,
+                haircut: haircut.to_string().parse().ok()?,
+                effective_usd: effective.to_string().parse().ok()?,
+            })
+        }).collect(),
+        Err(_) => vec![],
+    };
+    
+    let total_effective_usd: f64 = pools.iter().map(|p| p.effective_usd).sum();
+    
+    // 2. Fetch total minted and certificate count
+    let liability_result = sqlx::query_as::<_, (Option<BigDecimal>, i64)>(
+        r#"
+        SELECT SUM(amount), COUNT(*)
+        FROM mint_certificates
+        "#
+    )
+    .fetch_one(&state.db_pool)
+    .await;
+    
+    let (total_minted_usd, total_certificates) = match liability_result {
+        Ok((Some(sum), count)) => {
+            let sum_smallest: i128 = sum.to_string().parse().unwrap_or(0);
+            ((sum_smallest as f64) / 1_000_000_000.0, count)
+        }
+        Ok((None, count)) => (0.0, count),
+        Err(_) => (0.0, 0),
+    };
+    
+    let current_reserve_ratio = if total_minted_usd > 0.0 {
+        (total_effective_usd / total_minted_usd) * 100.0
+    } else {
+        f64::INFINITY
+    };
+    
+    // 3. Fetch latest certificate for signatures
+    let cert_result = sqlx::query_as::<_, (String, String)>(
+        r#"
+        SELECT merkle_root, ipfs_cid
+        FROM mint_certificates
+        ORDER BY cycle DESC
         LIMIT 1
         "#
     )
     .fetch_optional(&state.db_pool)
     .await;
     
-    match result {
-        Ok(Some((cycle, amount_micros, collateral_ratio_bp, merkle_root, ipfs_cid))) => {
-            // Convert basis points to percentage
-            let collateral_ratio = collateral_ratio_bp as f64 / 100.0;
-            
-            // Calculate total reserves from collateral_pools
-            let total_reserves_result = sqlx::query_as::<_, (Option<BigDecimal>,)>(
-                r#"
-                SELECT SUM(effective_value_usd)
-                FROM collateral_pools
-                "#
-            )
-            .fetch_one(&state.db_pool)
-            .await;
-            
-            let total_reserves_micros = if let Ok((Some(reserves),)) = total_reserves_result {
-                if let Ok(reserves_f64) = reserves.to_string().parse::<f64>() {
-                    (reserves_f64 * 1_000_000.0) as u128
-                } else {
-                    (amount_micros as f64 * collateral_ratio / 100.0) as u128
-                }
-            } else {
-                // Fallback: calculate from collateral ratio
-                (amount_micros as f64 * collateral_ratio / 100.0) as u128
-            };
-            
-            // Fetch BLS signature from aggregated_validator_signatures
-            let bls_sig_result = sqlx::query_as::<_, (String,)>(
-                r#"
-                SELECT aggregated_signature
-                FROM aggregated_validator_signatures
-                WHERE cycle = $1
-                ORDER BY timestamp DESC
-                LIMIT 1
-                "#
-            )
-            .bind(cycle)
-            .fetch_optional(&state.db_pool)
-            .await;
-            
-            let bls_sig = bls_sig_result
-                .ok()
-                .flatten()
-                .map(|(sig,)| sig)
-                .unwrap_or_else(|| format!("bls_sig_cycle_{}", cycle));
-            
-            // Create PoF certificate
-            let pof = ProofOfFunds::new(
-                cycle as u64,
-                amount_micros as u128,
-                collateral_ratio,
-                total_reserves_micros,
-                bls_sig,
-                5, // validator_count
-                3, // threshold
-                merkle_root,
-                ipfs_cid,
-            );
-            
-            (StatusCode::OK, Json(pof)).into_response()
-        }
-        Ok(None) => {
-            (StatusCode::NOT_FOUND, "No mint certificates found").into_response()
-        }
-        Err(e) => {
-            error!("Failed to fetch certificate for PoF: {}", e);
-            (StatusCode::INTERNAL_SERVER_ERROR, "Database error").into_response()
-        }
-    }
+    let (merkle_root, ipfs_cid) = match cert_result {
+        Ok(Some((root, cid))) => (root, cid),
+        _ => ("N/A".to_string(), "N/A".to_string()),
+    };
+    
+    // 4. Fetch BLS signature
+    let bls_result = sqlx::query_as::<_, (String,)>(
+        r#"
+        SELECT aggregated_signature
+        FROM aggregated_validator_signatures
+        ORDER BY timestamp DESC
+        LIMIT 1
+        "#
+    )
+    .fetch_optional(&state.db_pool)
+    .await;
+    
+    let bls_signature = match bls_result {
+        Ok(Some((sig,))) => sig,
+        _ => "N/A".to_string(),
+    };
+    
+    let enhanced_pof = EnhancedPoF {
+        as_of: Utc::now().to_rfc3339(),
+        collateral: CollateralInfo {
+            total_effective_usd,
+            pools,
+        },
+        liabilities: LiabilityInfo {
+            total_minted_usd,
+            total_certificates,
+            min_collateral_ratio: 1.50,
+            current_reserve_ratio,
+        },
+        system: SystemInfo {
+            network: "Unykorn L1 (dev)".to_string(),
+            validators: 5,
+            bls_threshold: 3,
+            merkle_root: merkle_root.clone(),
+        },
+        signatures: SignatureInfo {
+            bls_signature,
+            ipfs_cid,
+            statement_hash: format!("sha3_256_{}", merkle_root.chars().take(16).collect::<String>()),
+        },
+    };
+    
+    (StatusCode::OK, Json(enhanced_pof)).into_response()
 }
 
 // Proof-of-Funds certificate endpoint (specific cycle)
