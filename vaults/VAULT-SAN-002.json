@@ -1,0 +1,86 @@
+﻿{
+  "vault_id": "OPTIMA-VAULT-SAN-002",
+  "vault_standard": "ERC6551_TOKEN_BOUND_ACCOUNT",
+  "nft_standard": "ERC721",
+  "collection": "Santander Promissory Notes - Optima Global â‚¬200M",
+  "token_id": 2,
+  "instrument_number": 2,
+  
+  "instrument": {
+    "serial_number": "SAN-002-[AHMAD_TO_PROVIDE_EXACT_SERIAL]",
+    "issuer": "Banco Santander S.A.",
+    "issuer_rating": "AAA",
+    "issuer_branch": "AV DOS DE MAYO 20, 46960 ALDAIA, EspaÃ±a",
+    "instrument_type": "Promissory Note (PagarÃ©)",
+    "beneficiary": "Optima Global Holdings",
+    "owner": "Ahmad Alyasin (Chairman & CEO)",
+    "iban": "ES21 0049 5656 5323 1000 2112",
+    "currency": "EUR",
+    "face_value_eur": 20000000.00,
+    "face_value_usd": 22000000.00,
+    "maturity_date": "2026-07-27",
+    "issue_location": "Valencia, EspaÃ±a",
+    "signatory": "FORUM EUROPE S.L.",
+    "signatory_capacity": "P.P. (por poder)"
+  },
+  
+  "authentication": {
+    "notarization": {
+      "notary": "Luis Calabuig de Leyva",
+      "location": "Valencia, Spain",
+      "registry": "Asiento #454",
+      "signer": "Juan Carrasco MartÃ­nez (DNI verified)"
+    },
+    "apostille": {
+      "standard": "Hague Convention 1961",
+      "authority": "Colegio Notarial de Valencia",
+      "validity": "International (120+ countries)"
+    },
+    "ipfs_documents": {
+      "promissory_note_photo": "[TO_BE_UPLOADED]",
+      "agreement": "[TO_BE_UPLOADED]",
+      "notarization": "[TO_BE_UPLOADED]",
+      "apostille": "[TO_BE_UPLOADED]"
+    }
+  },
+  
+  "valuation": {
+    "nominal_usd": 22000000.00,
+    "effective_usd": 9169875.00,
+    "haircut_factor": 0.4168,
+    "last_appraisal": "2025-12-09",
+    "next_appraisal": "2026-01-09"
+  },
+  
+  "usage_rights": {
+    "monetization": true,
+    "structured_finance": true,
+    "collateralization": true,
+    "liquidation_before_maturity": false,
+    "swift_transfer": false
+  },
+  
+  "collateral_pool": {
+    "pool_id": "1a1d88b7-c92c-4a97-957f-32063ac1be24",
+    "pool_name": "Santander Promissory Notes - Optima Global Holdings (â‚¬200M)",
+    "total_instruments": 10,
+    "this_instrument_percentage": 10.00
+  },
+  
+  "custody": {
+    "custodian": "Ahmad Alyasin",
+    "location": "[TO_BE_SPECIFIED]",
+    "last_attestation": "2025-12-09",
+    "next_attestation": "2026-01-09"
+  },
+  
+  "blockchain": {
+    "chain_id": 1337,
+    "chain_name": "Unykorn Sovereign Chain",
+    "vault_address": "[TO_BE_MINTED]",
+    "nft_token_id": 1,
+    "minted_date": "[TO_BE_MINTED]",
+    "ipfs_metadata_cid": "[TO_BE_GENERATED]"
+  }
+}
+

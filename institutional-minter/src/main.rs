@@ -1,6 +1,6 @@
 /// Institutional Mint Service
 /// 
-/// Generates SSI-USD mint certificates with full cryptographic proofs:
+/// Generates OPTIMA mint certificates with full cryptographic proofs:
 /// - BLS aggregated validator signatures
 /// - Merkle tree proof chains
 /// - IPFS anchoring for immutable audit trail
@@ -124,7 +124,7 @@ lazy_static! {
     
     static ref TOTAL_MINTED: IntGauge = register_int_gauge!(
         "institutional_total_minted_usd",
-        "Total minted SSI-USD (in cents)"
+        "Total minted OPTIMA (in cents)"
     ).unwrap();
     
     static ref COLLATERAL_RATIO: IntGauge = register_int_gauge!(
@@ -357,7 +357,7 @@ impl InstitutionalMinter {
         info!("🔨 Generating mint certificate cycle {} for ${}", cycle, amount as f64 / 1_000_000.0);
 
         // Generate REAL BLS12-381 validator signatures
-        let mint_message = format!("SSI-USD:{}:{}:{}", cycle, amount, timestamp.timestamp());
+        let mint_message = format!("OPTIMA:{}:{}:{}", cycle, amount, timestamp.timestamp());
         let sig_set = self.bls_manager.sign_with_validators(mint_message.as_bytes())
             .context("Failed to generate BLS signatures")?;
         
@@ -469,7 +469,7 @@ impl InstitutionalMinter {
 
         // Construct mint certificate
         let certificate = MintProofCertificate::new(
-            "SSI-USD".to_string(),
+            "OPTIMA".to_string(),
             cycle,
             cycle, // block_height = cycle for now
             amount as u64,
@@ -1095,8 +1095,8 @@ async fn main() -> Result<()> {
         .init();
 
     info!("═══════════════════════════════════════════════════════════");
-    info!("  UNYKORN INSTITUTIONAL MINT SERVICE");
-    info!("  Autonomous SSI-USD Minting with Cryptographic Proofs");
+    info!("  OPTIMA GLOBAL INSTITUTIONAL MINT SERVICE");
+    info!("  Autonomous OPTIMA Minting with Cryptographic Proofs");
     info!("═══════════════════════════════════════════════════════════");
 
     // Get configuration from environment

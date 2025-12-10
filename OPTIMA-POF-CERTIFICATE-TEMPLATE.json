@@ -1,0 +1,402 @@
+{
+  "proof_of_funds_certificate": {
+    "certificate_id": "POF-OPTIMA-SANT-200M-20251209-001",
+    "issue_date": "2025-12-09T00:00:00Z",
+    "issuer": "Unykorn Sovereign Chain - Institutional Minter",
+    "chain_id": 1337,
+    "certificate_type": "COLLATERAL_BACKED_RESERVE_PROOF",
+    "status": "PENDING_VALIDATOR_APPROVAL",
+    "version": "1.0.0"
+  },
+  
+  "entity": {
+    "legal_name": "OptimaGlobal.ai",
+    "doing_business_as": "Optima Global Holdings",
+    "jurisdiction": "Spain (EU) + International (Hague Convention)",
+    "collateral_owner": "Ahmad / Optima Global Holdings",
+    "operational_entity": "OptimaGlobal.ai",
+    "relationship": "Profit-sharing partnership per Exhibit B (to be finalized)"
+  },
+  
+  "stablecoin": {
+    "token_symbol": "OPTIMA",
+    "token_name": "OptimaGlobal Settlement Token",
+    "token_standard": "ERC20_UNYKORN_NATIVE",
+    "peg": "1 OPTIMA = 1.00 USD",
+    "decimals": 6,
+    "total_supply": "0.00",
+    "max_supply": "61132500.00",
+    "circulating_supply": "0.00",
+    "current_market_cap_usd": "0.00",
+    "launch_date": "2025-12-09",
+    "status": "PENDING_ACTIVATION"
+  },
+  
+  "collateral_summary": {
+    "total_collateral_pools": 1,
+    "total_nominal_value_usd": "220000000.00",
+    "total_effective_value_usd": "91698750.00",
+    "total_liabilities_usd": "0.00",
+    "current_reserve_ratio": "INFINITE (no liabilities yet)",
+    "minimum_required_ratio": "1.50 (150%)",
+    "current_status": "OVER_COLLATERALIZED",
+    "last_attestation_date": "2025-12-09",
+    "next_attestation_due": "2026-01-09",
+    "attestation_frequency": "MONTHLY"
+  },
+  
+  "collateral_pools": [
+    {
+      "pool_id": "SANTANDER_200M_2026_BATCH_A",
+      "pool_name": "Santander Promissory Notes - Optima Global Holdings (€200M)",
+      "pool_type": "BLOCKED_BANK_INSTRUMENT",
+      "status": "PENDING_APPROVAL",
+      "created_date": "2025-12-09",
+      
+      "valuation": {
+        "currency": "EUR",
+        "nominal_value_eur": "200000000.00",
+        "nominal_value_usd": "220000000.00",
+        "eur_usd_rate": "1.10",
+        "effective_value_usd": "91698750.00",
+        "haircut_methodology": "INSTITUTIONAL_MULTIPLIERS",
+        "haircut_details": {
+          "asset_quality_multiplier": 0.75,
+          "asset_quality_rationale": "Santander AAA-rated but blocked structure",
+          "stability_index_multiplier": 0.90,
+          "stability_rationale": "Spain/EU jurisdiction stable",
+          "liquidity_factor_multiplier": 0.65,
+          "liquidity_rationale": "Non-SWIFT, non-redeemable before maturity",
+          "legal_rights_multiplier": 0.95,
+          "legal_rights_rationale": "Clear monetization rights via notarization + apostille",
+          "combined_multiplier": 0.4168,
+          "combined_percentage": "41.68%"
+        },
+        "valuation_date": "2025-12-09",
+        "next_revaluation_due": "2026-01-09"
+      },
+      
+      "instruments": {
+        "count": 10,
+        "type": "Promissory Note (Pagaré)",
+        "issuer": "Banco Santander S.A.",
+        "issuer_rating": "AAA (systemically important)",
+        "issuer_country": "Spain",
+        "issuer_branch": "AV DOS DE MAYO 20, 46960 ALDAIA, España",
+        "beneficiary": "Optima Global Holdings",
+        "iban": "ES21 0049 5656 5323 1000 2112",
+        "currency": "EUR",
+        "face_value_per_note_eur": "20000000.00",
+        "total_face_value_eur": "200000000.00",
+        "maturity_date": "2026-07-27",
+        "maturity_date_spanish": "Vencimiento 27 de julio de 2026",
+        "days_until_maturity": 565,
+        "months_until_maturity": 19,
+        "issue_location": "Valencia, España",
+        "signatory": "FORUM EUROPE S.L.",
+        "signatory_capacity": "P.P. (por poder - on behalf of)",
+        "signature_type": "blue ink, handwritten",
+        
+        "serial_numbers": [
+          "SAN-001: [Ahmad to provide exact serial]",
+          "SAN-002: [Ahmad to provide exact serial]",
+          "SAN-003: [Ahmad to provide exact serial]",
+          "SAN-004: [Ahmad to provide exact serial]",
+          "SAN-005: [Ahmad to provide exact serial]",
+          "SAN-006: [Ahmad to provide exact serial]",
+          "SAN-007: [Ahmad to provide exact serial]",
+          "SAN-008: [Ahmad to provide exact serial]",
+          "SAN-009: [Ahmad to provide exact serial]",
+          "SAN-010: [Ahmad to provide exact serial]"
+        ],
+        
+        "physical_security_features": {
+          "printed_on": "Santander security paper",
+          "logo": "Banco Santander official logo",
+          "iban_visible": "ES21 0049 5656 5323 1000 2112 (top right)",
+          "amount_format": "EUR //20.000.000,00// € (verbal + numeric)",
+          "payee_line": "A / Payee: Optima Global Holdings",
+          "stamps": "Official Santander stamps visible",
+          "signatures": "FORUM EUROPE S.L. authorized signatories",
+          "control_codes": "Bottom numeric strings: 7539..., 8200..., 2310002..., etc."
+        }
+      },
+      
+      "usage_rights": {
+        "allowed": [
+          "Collateralization",
+          "Structured monetization",
+          "Credit line backing",
+          "Stablecoin reserves",
+          "Custody/trust structures"
+        ],
+        "forbidden": [
+          "Direct cash redemption before 2026-07-27",
+          "SWIFT wire transfers",
+          "Liens or third-party encumbrances",
+          "Premature liquidation or conversion"
+        ],
+        "swift_transferable": false,
+        "liquidation_allowed_before_maturity": false
+      },
+      
+      "legal_documentation": {
+        "primary_agreement": {
+          "title": "Contribution of 10 Promissory Notes Issued by Banco Santander",
+          "parties": [
+            "Optima Global Holdings (Beneficiary)",
+            "OptimaGlobal.ai (Financial Structure Operator)"
+          ],
+          "notary": "Luis Calabuig de Leyva",
+          "notary_location": "Valencia, Spain",
+          "registry_number": "Asiento #454",
+          "signer_verified": "Juan Carrasco Martínez (DNI authenticated)",
+          "ipfs_cid": "[TO_BE_UPLOADED]"
+        },
+        "apostille": {
+          "standard": "Hague Convention 1961",
+          "issuing_authority": "Colegio Notarial de Valencia",
+          "country": "Spain",
+          "validity": "International (120+ Hague Convention countries)",
+          "ipfs_cid": "[TO_BE_UPLOADED]"
+        },
+        "key_terms": {
+          "monetization_allowed": true,
+          "structured_finance_allowed": true,
+          "custody_trust_structures_allowed": true,
+          "collateralization_for_digital_instruments_allowed": true,
+          "liquidation_redemption_forbidden_until": "2026-07-27",
+          "swift_transfers_forbidden": true,
+          "liens_encumbrances_forbidden": true,
+          "third_party_claims_forbidden": true,
+          "governance_model": "Unanimous decision-making",
+          "dispute_resolution": "Commercial arbitration (not public litigation)",
+          "profit_sharing_reference": "Exhibit B (to be finalized with Ahmad)",
+          "solvency_integrity_obligation": "OptimaGlobal.ai responsible for maintaining",
+          "liquid_funds_generation_method": "Via structured instruments only",
+          "premature_redemption_prohibition": "Material breach if violated",
+          "institutional_interference_prohibition": "Must avoid"
+        },
+        "document_hashes_ipfs": {
+          "promissory_notes_photos": "[TO_BE_UPLOADED - 10 notes]",
+          "agreement_scan": "[TO_BE_UPLOADED]",
+          "notarization_certificate": "[TO_BE_UPLOADED]",
+          "apostille_certificate": "[TO_BE_UPLOADED]",
+          "exhibit_b_profit_sharing": "[TO_BE_UPLOADED when finalized]"
+        }
+      },
+      
+      "custodian": {
+        "name": "Ahmad / Optima Global Holdings",
+        "custody_location": "[To be specified by Ahmad]",
+        "custody_type": "PHYSICAL_INSTRUMENTS",
+        "last_attestation_date": "2025-12-09",
+        "next_attestation_due": "2026-01-09",
+        "attestation_status": "PENDING_INITIAL_SIGNED_LETTER",
+        "attestation_frequency": "MONTHLY",
+        "independent_verification_allowed": true,
+        "verification_method": "Bank confirms IBAN + note authenticity (not redemption)",
+        "verification_contact": "Banco Santander S.A. (via IBAN ES21 0049 5656 5323 1000 2112)"
+      },
+      
+      "verification": {
+        "method": "NOTARIZED_AGREEMENT_APOSTILLE",
+        "verification_date": "2025-12-09",
+        "next_verification_due": "2026-01-09",
+        "verification_tier": "TIER_1_INSTITUTIONAL",
+        "documents_verified": {
+          "promissory_notes_physical": "10 notes reviewed from photos",
+          "iban_verified": "ES21 0049 5656 5323 1000 2112 visible on all notes",
+          "beneficiary_confirmed": "Optima Global Holdings printed on payee line",
+          "amounts_verified": "€20,000,000.00 each × 10 = €200,000,000 total",
+          "maturity_confirmed": "2026-07-27 (Vencimiento line visible)",
+          "issuer_confirmed": "Banco Santander S.A. logo + security paper",
+          "signatures_visible": "FORUM EUROPE S.L. P.P. signatures in blue ink",
+          "notarized_agreement": "Verified - Asiento #454 Valencia",
+          "apostille": "Verified - Hague Convention 1961",
+          "legal_terms_reviewed": "Monetization rights confirmed, no-liquidation clause noted",
+          "serial_numbers": "Pending exact transcription from Ahmad",
+          "physical_custody_confirmation": "Pending Ahmad signed attestation letter",
+          "exhibit_b_profit_sharing": "Pending finalization",
+          "legal_opinion": "Recommended but not blocking"
+        }
+      },
+      
+      "liquidity_tier": "TIER_3",
+      "liquidity_description": "NON-LIQUID BLOCKED INSTRUMENTS. Cannot be directly redeemed or SWIFT-transferred. Used as documentary collateral only. Redemptions via operating cash buffer, credit lines, or secondary markets.",
+      "jurisdiction": "SPAIN_EU",
+      "regulatory_framework": "Spanish Civil Code, Hague Convention 1961, EU Financial Regulations",
+      
+      "risk_disclosures": {
+        "counterparty_risk": "LOW - Santander AAA-rated",
+        "liquidity_risk": "HIGH - blocked until July 27, 2026",
+        "regulatory_risk": "MEDIUM - structured finance model",
+        "legal_risk": "LOW - notarized + apostilled documentation",
+        "maturity_risk": "MEDIUM - 19 months until redemption becomes possible",
+        "currency_risk": "LOW - EUR/USD relatively stable",
+        "redemption_mechanism": "STRUCTURED FINANCE (not direct Santander liquidation)"
+      }
+    }
+  ],
+  
+  "redemption_policy": {
+    "model": "STRUCTURED_FINANCE_BLOCKED_INSTRUMENTS",
+    "tier_1_instant": {
+      "threshold_usd": 10000,
+      "timeline": "same_day",
+      "source": "operating_cash_buffer",
+      "note": "Does not touch Santander collateral"
+    },
+    "tier_2_standard": {
+      "threshold_usd": 100000,
+      "timeline": "3_to_7_business_days",
+      "source": "credit_facility_or_working_capital",
+      "note": "OptimaGlobal.ai capital, rebalanced internally"
+    },
+    "tier_3_large": {
+      "threshold_usd": "above_100000",
+      "timeline": "14_to_30_business_days",
+      "source": "secondary_market_or_structured_finance",
+      "note": "Santander notes used as collateral backing, not liquidated"
+    },
+    "legal_disclosure": "OPTIMA backed by blocked instruments. Redemptions via structured finance mechanisms, not direct Santander payouts. Standard processing 3-14 business days. Not FDIC insured. Not a security."
+  },
+  
+  "validator_consensus": {
+    "threshold": "3_of_5",
+    "status": "PENDING_APPROVAL",
+    "validators": [
+      {"validator_id": "V1", "status": "PENDING_REVIEW"},
+      {"validator_id": "V2", "status": "PENDING_REVIEW"},
+      {"validator_id": "V3", "status": "PENDING_REVIEW"},
+      {"validator_id": "V4", "status": "PENDING_REVIEW"},
+      {"validator_id": "V5", "status": "PENDING_REVIEW"}
+    ],
+    "signatures_required": 3,
+    "signatures_received": 0,
+    "approval_date": null,
+    "notes": "Awaiting Ahmad signed attestation + Exhibit B before validator vote"
+  },
+  
+  "transparency": {
+    "public_dashboard": "planned",
+    "attestation_frequency": "MONTHLY",
+    "audit_frequency": "QUARTERLY (after activation)",
+    "ipfs_documentation": "All legal docs anchored post-upload",
+    "api_endpoint": "/pof/latest",
+    "last_updated": "2025-12-09T00:00:00Z"
+  },
+  
+  "operational_metrics": {
+    "total_mints_to_date": 0,
+    "total_redemptions_to_date": 0,
+    "average_redemption_time_days": null,
+    "instant_redemption_success_rate": null,
+    "reserve_ratio_history_30d": "N/A (not yet launched)",
+    "validator_uptime_30d": "100%"
+  },
+  
+  "financial_projections": {
+    "max_mintable_usd": "61132500.00",
+    "phase_1_pilot_usd": "10000000.00",
+    "phase_2_launch_usd": "30000000.00",
+    "phase_3_scale_usd": "60000000.00",
+    "estimated_annual_revenue_full_scale": "1100000.00",
+    "revenue_sources": [
+      "Minting fees (0.1-0.25%)",
+      "Redemption fees (0.1-0.5%)",
+      "Interest on cash buffer",
+      "Secondary market spreads"
+    ],
+    "profit_sharing_model": "Per Exhibit B (to be finalized)"
+  },
+  
+  "regulatory_compliance": {
+    "model": "BLOCKED_INSTRUMENTS_STRUCTURED_FINANCE",
+    "not_a_security": true,
+    "not_fdic_insured": true,
+    "not_bank_deposit": true,
+    "kyc_aml_required": true,
+    "target_jurisdictions": [
+      "Offshore (Cayman, BVI) - Phase 1",
+      "EU/MiCA compliant - Phase 2",
+      "US compliant (if applicable) - Phase 3"
+    ],
+    "legal_counsel_recommended": true,
+    "independent_audit_required": true,
+    "first_audit_planned": "Month 3 post-launch"
+  },
+  
+  "timeline": {
+    "documentation_complete": "2025-12-09",
+    "awaiting_ahmad_approval": "pending",
+    "sql_execution": "pending_approval",
+    "validator_vote": "pending (3/5 required)",
+    "status_change_to_active": "pending_validator_approval",
+    "pilot_mint_1m_to_10m": "Month 1",
+    "first_audit": "Month 3",
+    "public_launch": "Month 3",
+    "scale_to_30m": "Month 6",
+    "scale_to_60m": "Month 12",
+    "maturity_planning": "Month 16-18 (prepare for July 2026)"
+  },
+  
+  "next_steps_required": {
+    "from_ahmad": [
+      "Exact serial numbers from bottom of each note (10 unique codes)",
+      "Signed attestation letter confirming custody and compliance",
+      "Exhibit B profit-sharing agreement finalized",
+      "Legal entity structure decision",
+      "Timeline preference (1 month vs. 6 months)",
+      "Operating capital commitment ($1M+ for liquidity buffer)"
+    ],
+    "from_validators": [
+      "Review documentation (notes, agreement, notarization, apostille)",
+      "Verify serial numbers match physical instruments",
+      "Vote on approval (3/5 required)",
+      "Sign BLS attestation"
+    ],
+    "from_optimaglobal": [
+      "Execute SQL insertion (30 seconds after approval)",
+      "Upload documents to IPFS",
+      "Generate VaultProofNFT certificates",
+      "Activate minting interface",
+      "Begin monthly attestation cycle",
+      "Schedule first independent audit"
+    ]
+  },
+  
+  "contact": {
+    "issuer": "Unykorn Sovereign Chain",
+    "chain_id": 1337,
+    "stablecoin_operator": "OptimaGlobal.ai",
+    "collateral_custodian": "Ahmad / Optima Global Holdings",
+    "legal_jurisdiction": "Spain (EU) + International (Hague Convention)",
+    "api_base_url": "https://unykorn-chain.io/api",
+    "documentation_url": "https://unykorn-chain.io/docs/optima",
+    "support_email": "support@optimaglobal.ai"
+  },
+  
+  "signatures": {
+    "institutional_minter": "[BLS signature pending execution]",
+    "validators": "[3/5 BLS signatures required for activation]",
+    "custodian": "[Ahmad signature pending on attestation letter]"
+  },
+  
+  "ipfs_anchoring": {
+    "certificate_cid": "[TO_BE_GENERATED]",
+    "merkle_root": "[TO_BE_GENERATED]",
+    "timestamp": "2025-12-09T00:00:00Z"
+  },
+  
+  "disclaimer": {
+    "not_financial_advice": true,
+    "not_fdic_insured": true,
+    "not_a_security": true,
+    "redemption_timeline": "3-30 business days depending on amount",
+    "maturity_constraint": "Underlying collateral cannot be liquidated before July 27, 2026",
+    "structured_finance_model": "Redemptions via operating cash, credit lines, secondary markets - NOT direct Santander payouts",
+    "legal_compliance": "Respects notarized agreement terms, no-liquidation clause honored",
+    "risk_warning": "Digital assets carry risk. Not suitable for all investors. Do your own research."
+  }
+}

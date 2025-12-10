@@ -134,7 +134,7 @@ impl ProofOfFunds {
         let expires_at = now + chrono::Duration::hours(48);
         
         let ipfs_gateway_url = format!("https://ipfs.io/ipfs/{}", ipfs_cid);
-        let verification_url = format!("https://unykorn.network/verify/pof/{}", certificate_id);
+        let verification_url = format!("https://optimaglobal.ai/verify/pof/{}", certificate_id);
         
         ProofOfFunds {
             certificate_id,
@@ -161,10 +161,10 @@ impl ProofOfFunds {
                 verification_url,
             },
             issuer: PoFIssuer {
-                name: "UNYKORN Sovereign Settlement".to_string(),
+                name: "Optima Global Settlement Network".to_string(),
                 jurisdiction: "International".to_string(),
                 regulatory_status: "Sovereign Digital Currency Issuer".to_string(),
-                contact: "institutional@unykorn.network".to_string(),
+                contact: "institutional@optimaglobal.ai".to_string(),
                 public_key: None,
             },
         }
@@ -317,7 +317,7 @@ impl ProofOfFunds {
     <div class="certificate">
         <div class="header">
             <h1>🏛️ PROOF OF FUNDS CERTIFICATE</h1>
-            <p>UNYKORN Sovereign Settlement Infrastructure</p>
+            <p>Optima Global Settlement Infrastructure</p>
             <p><span class="status {status_class}">{status}</span></p>
         </div>
         
@@ -465,7 +465,7 @@ impl ProofOfFunds {
             r#"
 ═══════════════════════════════════════════════════════════════════════════
                       PROOF OF FUNDS CERTIFICATE
-                 UNYKORN Sovereign Settlement Infrastructure
+                 Optima Global Settlement Infrastructure
 ═══════════════════════════════════════════════════════════════════════════
 
 CERTIFICATE ID: {certificate_id}
