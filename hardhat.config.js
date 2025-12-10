@@ -21,9 +21,9 @@ module.exports = {
     }
   },
   paths: {
-    sources: "./contracts",
+    sources: "./optima-contracts",
     tests: "./test",
-    cache: "./cache",
-    artifacts: "./artifacts"
+    cache: "./cache-optima",
+    artifacts: "./artifacts-optima"
   }
 };
